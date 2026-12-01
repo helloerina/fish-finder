@@ -1,17 +1,25 @@
-import { MapPin } from "lucide-react";
+import { MapPin, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FilterBar } from "@/features/map/FilterBar";
 import { MapView, type MapViewHandle } from "@/features/map/MapView";
+import { Onboarding } from "@/features/onboarding/Onboarding";
 import { SpotSheet } from "@/features/spot/SpotSheet";
 import { loadData, type AppData } from "@/lib/data";
+import { loadProfile, saveProfile, startingFilter, type Profile } from "@/lib/profile";
 import type { Selection, SpotFilter } from "@/types";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<SpotFilter>("all");
+  const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
+  // First-time visitors start in onboarding; it can be skipped or reopened later.
+  const [onboarding, setOnboarding] = useState(() => loadProfile() === null);
+  const [filter, setFilter] = useState<SpotFilter>(() => {
+    const saved = loadProfile();
+    return saved ? startingFilter(saved.mode) : "all";
+  });
   const [selection, setSelection] = useState<Selection | null>(null);
   const map = useRef<MapViewHandle | null>(null);
 
@@ -26,6 +34,14 @@ export default function App() {
     );
   };
 
+  const completeOnboarding = (answers: Profile) => {
+    saveProfile(answers);
+    setProfile(answers);
+    setFilter(startingFilter(answers.mode));
+    setSelection(null);
+    setOnboarding(false);
+  };
+
   if (error) return <p className="p-6">Something went wrong loading the map data: {error}</p>;
   if (!data) return <p className="p-6 text-muted-foreground">Loading the map…</p>;
 
@@ -34,7 +50,12 @@ export default function App() {
       <MapView data={data} filter={filter} onSelect={setSelection} onReady={(handle) => (map.current = handle)} />
 
       <header className="pointer-events-none fixed inset-x-0 top-0 z-10 flex flex-col gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.625rem)]">
-        <h1 className="w-fit rounded-md bg-background px-3 py-1 text-lg font-semibold shadow-xs">Fish Finder</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="w-fit rounded-md bg-background px-3 py-1 text-lg font-semibold shadow-xs">Fish Finder</h1>
+          <Button variant="outline" size="sm" className="pointer-events-auto bg-background" onClick={() => setOnboarding(true)}>
+            <SlidersHorizontal /> My answers
+          </Button>
+        </div>
         <div className="pointer-events-auto">
           <FilterBar
             value={filter}
@@ -54,7 +75,11 @@ export default function App() {
         <MapPin /> Near me
       </Button>
 
-      <SpotSheet selection={selection} data={data} onClose={() => setSelection(null)} />
+      <SpotSheet selection={selection} data={data} profile={profile} onClose={() => setSelection(null)} />
+
+      {onboarding && (
+        <Onboarding initial={profile} onDone={completeOnboarding} onSkip={() => setOnboarding(false)} />
+      )}
     </>
   );
 }

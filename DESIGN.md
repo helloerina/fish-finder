@@ -9,7 +9,7 @@ reads from tokens, restyling later means editing one file: `src/styles/globals.c
 2. **Made for touch.** Phone and iPad, held outdoors. Every tappable thing is at least 44 px tall.
 3. **Honest data.** Say where information comes from and how old it is. Never imply more certainty than the data has.
 4. **Kid and parent together.** Anything a kid sees should make sense to read aloud; anything a parent needs (rules, safety) is easy to find.
-5. **Never colour alone.** Status colours always come with a text label.
+5. **Never colour alone.** Meaning always comes with a text label.
 
 ## Stack
 React + TypeScript, Vite, Tailwind CSS v4, shadcn/ui (`radix-ui`, `vaul`), Mapbox GL JS, lucide icons.
@@ -25,7 +25,6 @@ Never hard-code a colour or radius in a component; use a token.
 | Text | `foreground`, `muted-foreground` | Body text, secondary/help text |
 | Action | `primary`, `destructive` | Main actions; destructive actions |
 | Lines | `border`, `input`, `ring` | Dividers, form outlines, focus ring |
-| Status (app-specific) | `status-good`, `status-limited`, `status-rare`, `status-avoid` | Eating advice. Always pair with a label |
 | Shape | `radius` | Corner roundness (sm/md/lg/xl derive from it) |
 
 Map pin colours are still plain values in `src/features/map/MapView.tsx` (Mapbox can't read CSS variables). Update them when the palette changes.
@@ -41,7 +40,7 @@ We own the copies. **Do not restyle them per screen** — change tokens, or chan
 | Component | Use it for | Notes |
 |---|---|---|
 | `Button` | Actions | Variants: `default`, `secondary`, `outline`, `ghost`, `link`, `destructive` |
-| `Badge` | Labels and statuses | Stock variants plus `good`, `limited`, `rare`, `avoid` for eating advice |
+| `Badge` | Labels and statuses | Stock variants only |
 | `ToggleGroup` / `Toggle` | Pick one option, e.g. map filter | Use `variant="outline"` |
 | `Checkbox` | Checklists | Put it inside a `label` row at least 44 px tall |
 | `Drawer` (vaul) | Details that slide up from the bottom | Used non-modal so the map stays usable behind it |
@@ -49,14 +48,14 @@ We own the copies. **Do not restyle them per screen** — change tokens, or chan
 
 **Deliberate deviations from stock shadcn** (all small, all noted in the component file):
 1. `Button` default / lg / icon sizes are 44 / 48 / 44 px tall instead of 36 / 40 / 36, for touch.
-2. `Badge` has four extra status variants.
 3. Rows and filter chips use `min-h-11` so every tap target is at least 44 px.
 
 To add another component, copy it from `apps/v4/registry/new-york-v4/ui/` in github.com/shadcn-ui/ui (the shadcn CLI can't reach its registry from our build environment), replace the `cn` import with `@/lib/utils`, and install any new dependency.
 
 ## Patterns
 - **Bottom sheet for details.** Tapping a map pin opens a `Drawer`. One sheet at a time.
-- **Eating advice** is shown as `Badge` with the status variant and a plain label: *Eat freely*, *Some limits*, *Eat rarely*, *Do not eat*. Mapping lives in `src/lib/fish.ts`.
+- **Fish lists** show names only (`FishList`), from `public/data/species.json`. The app answers "what fish are recorded near here?", not "can I eat it?". Copy always says *recorded* and notes the source samples fish for testing, so a lake may have other species.
+- **Onboarding** (`src/features/onboarding/`) asks three questions: goal, experience, shore or boat. Answers are saved in `localStorage` (`fish-finder:profile:v1`, see `src/lib/profile.ts`), can be skipped, and reopened from "My answers". They visibly change the app: starting filter, "Why this might suit you" bullets, section order (catch goal puts fish first) and checklist extras for first-timers.
 - **"Nearby fish" copy** must say the fish come from the closest tested waters, not the exact spot.
 - **Data age note** appears on any access-point detail: the data was last verified in 2015.
 
@@ -75,5 +74,6 @@ To add another component, copy it from `apps/v4/registry/new-york-v4/ui/` in git
 
 ## Open decisions
 - Final colour palette, typography and illustration style (pixel-art direction)
-- Onboarding flow (age, shore or boat) — next feature
+- Better "what lives here" source (Ontario Fish ON-Line species observations)
+- Fish profiles, pixel-art branding
 - Whether Mapbox markers should read tokens directly instead of mirrored hex values

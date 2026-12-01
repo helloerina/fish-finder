@@ -23,9 +23,8 @@ export type LakeFeature = Feature<Point, LakeProps>;
 export type AccessCollection = FeatureCollection<Point, AccessProps>;
 export type LakeCollection = FeatureCollection<Point, LakeProps>;
 
-/** [species name, most meals/month allowed, fewest meals/month allowed] */
-export type SpeciesEntry = [name: string, maxMeals: number, minMeals: number];
-export type SpeciesByLake = Record<string, SpeciesEntry[]>;
+/** Species names recorded at each tested lake, keyed by lake id. */
+export type SpeciesByLake = Record<string, string[]>;
 
 export type SpotFilter = "all" | "shore" | "boat";
 

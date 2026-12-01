@@ -6,7 +6,7 @@
 /*
  * Design tokens. Single source of truth for the look of the app (see DESIGN.md).
  * The base values are shadcn/ui's standard "neutral" theme. App-specific tokens
- * (status colours, map markers) are added at the bottom. Restyle by editing values here.
+ * are added at the bottom. Restyle by editing values here.
  */
 :root {
   --radius: 0.625rem;
@@ -29,11 +29,6 @@
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
 
-  /* App-specific: how much of a fish is safe to eat. Always pair with a text label. */
-  --status-good: oklch(0.52 0.13 145);
-  --status-limited: oklch(0.52 0.1 95);
-  --status-rare: oklch(0.52 0.13 55);
-  --status-avoid: oklch(0.5 0.19 27);
 }
 
 @theme inline {
@@ -60,10 +55,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-status-good: var(--status-good);
-  --color-status-limited: var(--status-limited);
-  --color-status-rare: var(--status-rare);
-  --color-status-avoid: var(--status-avoid);
 }
 
 @layer base {

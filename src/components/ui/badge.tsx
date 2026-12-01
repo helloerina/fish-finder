@@ -17,11 +17,6 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
-        // Fish Finder additions: eating-advice status text. Always shown with a label.
-        good: "border-transparent text-status-good",
-        limited: "border-transparent text-status-limited",
-        rare: "border-transparent text-status-rare",
-        avoid: "border-transparent text-status-avoid",
       },
     },
     defaultVariants: {
