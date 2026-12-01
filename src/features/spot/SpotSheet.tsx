@@ -1,4 +1,4 @@
-import { Navigation, X } from "lucide-react";
+import { Bookmark, Navigation, X } from "lucide-react";
 import { Fragment } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +43,8 @@ interface SpotSheetProps {
   /** Show the route to a spot on the map. */
   onDirections: (name: string, destination: [number, number]) => void;
   routing: boolean;
+  isSaved: (id: number) => boolean;
+  onToggleSave: (props: AccessProps, coordinates: [number, number]) => void;
   onClose: () => void;
 }
 
@@ -50,14 +52,14 @@ interface SpotSheetProps {
  * Details for the tapped map pin. Non-modal so the map stays usable behind it
  * (no dark overlay; tapping another pin swaps the content).
  */
-export function SpotSheet({ selection, data, onSelect, onDirections, routing, onClose }: SpotSheetProps) {
+export function SpotSheet({ selection, data, onSelect, onDirections, routing, isSaved, onToggleSave, onClose }: SpotSheetProps) {
   return (
     <Drawer modal={false} open={selection !== null} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent className="max-h-[62vh]">
         <Button variant="ghost" size="icon" className="absolute right-2 top-2 z-10 size-11" onClick={onClose} aria-label="Close">
           <X />
         </Button>
-        {selection?.type === "access" && <AccessDetails selection={selection} data={data} onDirections={onDirections} routing={routing} />}
+        {selection?.type === "access" && <AccessDetails selection={selection} data={data} onDirections={onDirections} routing={routing} saved={isSaved(selection.props.id)} onToggleSave={onToggleSave} />}
         {selection?.type === "lake" && <LakeDetails selection={selection} data={data} onSelect={onSelect} />}
       </DrawerContent>
     </Drawer>
@@ -69,11 +71,15 @@ function AccessDetails({
   data,
   onDirections,
   routing,
+  saved,
+  onToggleSave,
 }: {
   selection: Extract<Selection, { type: "access" }>;
   data: AppData;
   onDirections: SpotSheetProps["onDirections"];
   routing: boolean;
+  saved: boolean;
+  onToggleSave: SpotSheetProps["onToggleSave"];
 }) {
   const { props, coordinates } = selection;
   const { lakes, fish } = findNearbyFish(coordinates, data.lakes.features, data.species);
@@ -109,9 +115,14 @@ function AccessDetails({
         </div>
       </DrawerHeader>
       <div data-vaul-no-drag className="overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-        <Button size="lg" className="mt-1 w-full" disabled={routing} onClick={() => onDirections(props.name, coordinates)}>
-          <Navigation /> {routing ? "Finding route…" : "Directions"}
-        </Button>
+        <div className="mt-1 flex gap-2">
+          <Button size="lg" className="flex-1" disabled={routing} onClick={() => onDirections(props.name, coordinates)}>
+            <Navigation /> {routing ? "Finding route…" : "Directions"}
+          </Button>
+          <Button variant="outline" size="lg" className="flex-1" aria-pressed={saved} onClick={() => onToggleSave(props, coordinates)}>
+            <Bookmark className={saved ? "fill-current" : undefined} /> {saved ? "Saved" : "Save"}
+          </Button>
+        </div>
         {fishSection}
         <Note>Access point details are from Ontario open data last checked in 2015 — conditions may have changed.</Note>
       </div>

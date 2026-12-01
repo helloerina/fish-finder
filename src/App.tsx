@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { TabBar, type Tab } from "@/components/TabBar";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SavedTab } from "@/features/saved/SavedTab";
 import { SpotList } from "@/features/explore/SpotList";
 import { FiltersSheet } from "@/features/map/FiltersSheet";
 import { RouteCard } from "@/features/map/RouteCard";
@@ -15,15 +16,11 @@ import { activeFilterCount, buildIndex, closestSpots, filterAccess, lakesWithFis
 import type { Place } from "@/lib/geocode";
 import { addRecent } from "@/lib/recent";
 import { fetchRoute, type Route } from "@/lib/route";
+import { useSaved, type SavedSpot } from "@/lib/saved";
 import { NO_FILTER, type LakeCollection, type LakeFeature, type Selection, type SpotFilter } from "@/types";
 
 type LngLat = [number, number];
 type View = "map" | "list";
-
-const COMING_NEXT: Record<Exclude<Tab, "explore">, string> = {
-  saved: "Your saved spots will show up here.",
-  learn: "Guides and checklists for getting started are coming soon.",
-};
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -39,6 +36,7 @@ export default function App() {
   const [listOrigin, setListOrigin] = useState<LngLat | null>(null);
   const [route, setRoute] = useState<{ name: string; destination: LngLat; route: Route } | null>(null);
   const [routing, setRouting] = useState(false);
+  const { saved, isSaved, toggleSaved, setVisited } = useSaved();
   const map = useRef<MapViewHandle | null>(null);
 
   useEffect(() => {
@@ -99,6 +97,13 @@ export default function App() {
         alert("We need your location to draw a route. Allow location access and try again.");
       },
     );
+  };
+
+  const openSaved = (spot: SavedSpot) => {
+    setTab("explore");
+    setView("map");
+    map.current?.flyTo(spot.coordinates, 13);
+    setSelection({ type: "access", props: spot.props, coordinates: spot.coordinates });
   };
 
   const showMap = () => {
@@ -204,7 +209,7 @@ export default function App() {
             />
           )}
 
-          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} onClose={() => setSelection(null)} />
+          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} isSaved={isSaved} onToggleSave={toggleSaved} onClose={() => setSelection(null)} />
           {route && view === "map" && (
             <RouteCard name={route.name} destination={route.destination} route={route.route} onClose={() => setRoute(null)} />
           )}
@@ -218,9 +223,19 @@ export default function App() {
         </>
       )}
 
-      {!isExplore && (
+      {tab === "saved" && (
+        <SavedTab
+          saved={saved}
+          onOpen={openSaved}
+          onRemove={(spot) => toggleSaved(spot.props, spot.coordinates)}
+          onVisited={(spot, visited) => setVisited(spot.props.id, visited)}
+          onExplore={() => setTab("explore")}
+        />
+      )}
+
+      {tab === "learn" && (
         <main className="fixed inset-0 z-10 flex items-center justify-center bg-background p-6 pb-20 text-center text-muted-foreground">
-          {COMING_NEXT[tab]}
+          Guides and checklists for getting started are coming soon.
         </main>
       )}
 
