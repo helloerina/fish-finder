@@ -53,7 +53,7 @@ export function SavedTab({ saved, onOpen, onLove, onDelete, onExplore }: SavedTa
 
           {shown.length === 0 ? (
             <p className="px-4 py-12 text-center text-sm text-muted-foreground">
-              No loved spots yet. Swipe a spot right, or tap Love on its details screen.
+              No loved spots yet. Swipe a saved spot right to love it.
             </p>
           ) : (
             <ul className="mt-3 flex flex-col gap-2.5">

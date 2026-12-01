@@ -210,7 +210,7 @@ export default function App() {
             <div className="pointer-events-auto flex gap-2">
               <button
                 type="button"
-                onClick={() => setSearching(true)}
+                onClick={() => { setSelection(null); setSearching(true); }}
                 className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-left text-sm text-muted-foreground shadow-xs"
               >
                 <Search className="size-4 shrink-0" aria-hidden /> <span className="truncate">Search a fish, lake or town</span>
@@ -258,6 +258,7 @@ export default function App() {
           {view === "map" && !selection && !route && fish === null && !details && !searching && !filtersOpen && (
             <NearbySuggestions
               suggestions={suggestions}
+              showDistance={userLocation !== null}
               onOpen={(props, coordinates) => {
                 setSelection({ type: "access", props, coordinates });
                 map.current?.flyTo(coordinates, 12);
@@ -303,7 +304,7 @@ export default function App() {
         />
       )}
 
-      <TabBar value={tab} onChange={(next) => { setDetails(null); setTab(next); }} />
+      <TabBar value={tab} onChange={(next) => { setDetails(null); setSelection(null); setTab(next); }} />
 
       {searching && (
         <SearchPanel

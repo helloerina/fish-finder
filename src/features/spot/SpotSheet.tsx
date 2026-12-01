@@ -36,7 +36,7 @@ interface SpotSheetProps {
 export function SpotSheet({ selection, data, onSelect, onDirections, routing, isSaved, onToggleSave, onClose }: SpotSheetProps) {
   return (
     <Drawer modal={false} open={selection !== null} onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent overlay={false} className="max-h-[62vh]">
+      <DrawerContent overlay={false} className="data-[vaul-drawer-direction=bottom]:max-h-[62vh]">
         {selection?.type === "access" && (
           <div data-vaul-no-drag className="overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
             <DrawerDescription className="sr-only">Details for this fishing spot</DrawerDescription>

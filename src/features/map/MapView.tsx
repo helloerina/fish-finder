@@ -113,7 +113,8 @@ export function MapView({ access, lakes, showAllLakes, route, onSelect, onBackgr
       }
 
       onReady?.({
-        flyTo: (center, zoom) => map.flyTo({ center, zoom }),
+        // Offset so the pin sits in the map area left visible above the bottom sheet.
+        flyTo: (center, zoom) => map.flyTo({ center, zoom, offset: [0, -Math.round(window.innerHeight * 0.2)] }),
         fitTo: (points) => {
           if (points.length === 0) return;
           const bounds = points.reduce((b, p) => b.extend(p), new mapboxgl.LngLatBounds(points[0], points[0]));
