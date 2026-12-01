@@ -16,10 +16,10 @@ export type SaveState = "none" | "saved" | "loved";
 const SAVE_LABEL: Record<SaveState, string> = {
   none: "Save this spot",
   saved: "Saved. Tap again to love it",
-  loved: "Loved. Tap again to remove",
+  loved: "Loved. Tap again to go back to saved",
 };
 
-/** One control for Save and Love: first tap saves, second tap loves, third tap removes. */
+/** One control for Save and Love: first tap saves, then each tap switches between Saved and Loved. */
 export function SaveLoveButton({ state, onClick }: { state: SaveState; onClick: () => void }) {
   const Icon = state === "loved" ? Heart : Bookmark;
   return (

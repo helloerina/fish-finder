@@ -65,15 +65,14 @@ export function useSaved() {
     [update],
   );
 
-  /** One control, three states: not saved -> saved -> loved -> not saved. */
+  /** One control: not saved -> saved -> loved -> saved -> loved ... Removing a spot is done from the Saved tab. */
   const cycle = useCallback(
     (props: AccessProps, coordinates: [number, number]) =>
-      update((spots) => {
-        const current = spots.find((s) => s.props.id === props.id);
-        if (!current) return [{ props, coordinates, loved: false }, ...spots];
-        if (!current.loved) return spots.map((s) => (s.props.id === props.id ? { ...s, loved: true } : s));
-        return spots.filter((s) => s.props.id !== props.id);
-      }),
+      update((spots) =>
+        spots.some((s) => s.props.id === props.id)
+          ? spots.map((s) => (s.props.id === props.id ? { ...s, loved: !s.loved } : s))
+          : [{ props, coordinates, loved: false }, ...spots],
+      ),
     [update],
   );
 
