@@ -1,7 +1,7 @@
 import type { AppData } from "@/lib/data";
 import { NEARBY_RADIUS_KM } from "@/lib/fish";
 import { distanceKm } from "@/lib/geo";
-import type { AccessCollection, AccessFeature, LakeFeature, SpeciesByLake, SpotFilter } from "@/types";
+import type { AccessCollection, AccessFeature, AccessProps, LakeFeature, SpeciesByLake, SpotFilter } from "@/types";
 
 type LngLat = [number, number];
 
@@ -29,14 +29,25 @@ export function lakesWithFish(index: SearchIndex, fishName: string): LakeFeature
   return [...entry.lakeIds].map((id) => index.lakeById.get(id)).filter((l): l is LakeFeature => Boolean(l));
 }
 
-const matchesKind = (kind: string, filter: SpotFilter) =>
-  filter === "all" || (filter === "shore" ? kind.includes("Shoreline") : kind === "Boat Launch");
+function matchesFilter({ kind, parking, fee, access }: AccessProps, filter: SpotFilter): boolean {
+  if (filter.kind === "shore" && !kind.includes("Shoreline")) return false;
+  if (filter.kind === "boat" && kind !== "Boat Launch") return false;
+  if (filter.parking && parking !== "Yes") return false;
+  if (filter.free && fee !== "No") return false;
+  if (filter.accessible && access !== "Yes") return false;
+  return true;
+}
+
+/** How many Filters-sheet choices are switched on (for the button badge). */
+export function activeFilterCount(filter: SpotFilter): number {
+  return [filter.kind !== "all", filter.parking, filter.free, filter.accessible].filter(Boolean).length;
+}
 
 /** Access points that pass the shore/boat filter and, if a fish is chosen, sit near a lake that records it. */
 export function filterAccess(data: AppData, filter: SpotFilter, fishLakes: LakeFeature[] | null): AccessCollection {
   const degrees = NEARBY_RADIUS_KM / 80; // generous bounding box before the exact distance check
   const features = data.access.features.filter((spot) => {
-    if (!matchesKind(spot.properties.kind, filter)) return false;
+    if (!matchesFilter(spot.properties, filter)) return false;
     if (!fishLakes) return true;
     const [lng, lat] = spot.geometry.coordinates as LngLat;
     return fishLakes.some((lake) => {

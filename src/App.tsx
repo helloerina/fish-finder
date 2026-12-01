@@ -1,19 +1,19 @@
-import { List, Map as MapIcon, MapPin, Search, X } from "lucide-react";
+import { List, LocateFixed, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { TabBar, type Tab } from "@/components/TabBar";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SpotList } from "@/features/explore/SpotList";
-import { FilterBar } from "@/features/map/FilterBar";
+import { FiltersSheet } from "@/features/map/FiltersSheet";
 import { MapView, type MapViewHandle } from "@/features/map/MapView";
 import { SearchPanel } from "@/features/search/SearchPanel";
 import { SpotSheet } from "@/features/spot/SpotSheet";
 import { loadData, type AppData } from "@/lib/data";
-import { buildIndex, closestSpots, filterAccess, lakesWithFish } from "@/lib/explore";
+import { activeFilterCount, buildIndex, closestSpots, filterAccess, lakesWithFish } from "@/lib/explore";
 import type { Place } from "@/lib/geocode";
 import { addRecent } from "@/lib/recent";
-import type { LakeCollection, LakeFeature, Selection, SpotFilter } from "@/types";
+import { NO_FILTER, type LakeCollection, type LakeFeature, type Selection, type SpotFilter } from "@/types";
 
 type LngLat = [number, number];
 type View = "map" | "list";
@@ -28,7 +28,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("explore");
   const [view, setView] = useState<View>("map");
-  const [filter, setFilter] = useState<SpotFilter>("all");
+  const [filter, setFilter] = useState<SpotFilter>(NO_FILTER);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [fish, setFish] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -58,6 +59,8 @@ export default function App() {
       (pos) => {
         const here: LngLat = [pos.coords.longitude, pos.coords.latitude];
         setUserLocation(here);
+        setSearching(false);
+        showMap();
         map.current?.flyTo(here, 10);
       },
       () => alert("Couldn't get your location. You can still pan and zoom the map."),
@@ -120,15 +123,27 @@ export default function App() {
           <header
             className={`fixed inset-x-0 top-0 z-10 flex flex-col gap-2 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.625rem)] ${view === "list" ? "bg-background" : "pointer-events-none"}`}
           >
-            <button
-              type="button"
-              onClick={() => setSearching(true)}
-              className="pointer-events-auto flex h-11 w-full items-center gap-2 rounded-md border bg-background px-3 text-left text-sm text-muted-foreground shadow-xs"
-            >
-              <Search className="size-4" aria-hidden /> Search a fish, lake or town
-            </button>
+            <div className="pointer-events-auto flex gap-2">
+              <button
+                type="button"
+                onClick={() => setSearching(true)}
+                className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-left text-sm text-muted-foreground shadow-xs"
+              >
+                <Search className="size-4 shrink-0" aria-hidden /> <span className="truncate">Search a fish, lake or town</span>
+              </button>
+              <Button variant="outline" size="icon" className="size-11 bg-background" onClick={locateMe} aria-label="Use my current location">
+                <LocateFixed />
+              </Button>
+            </div>
             <div className="pointer-events-auto flex items-center justify-between gap-2">
-              <FilterBar value={filter} onChange={(next) => { setFilter(next); setSelection(null); }} />
+              <Button variant="outline" size="lg" className="bg-background" onClick={() => setFiltersOpen(true)}>
+                <SlidersHorizontal /> Filters
+                {activeFilterCount(filter) > 0 && (
+                  <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
+                    {activeFilterCount(filter)}
+                  </span>
+                )}
+              </Button>
               <ToggleGroup
                 type="single"
                 variant="outline"
@@ -155,17 +170,14 @@ export default function App() {
             />
           )}
 
-          {view === "map" && (
-            <Button
-              size="lg"
-              onClick={locateMe}
-              className="fixed bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] right-3 z-10 shadow-md"
-            >
-              <MapPin /> Near me
-            </Button>
-          )}
-
           <SpotSheet selection={selection} data={data} onClose={() => setSelection(null)} />
+          <FiltersSheet
+            open={filtersOpen}
+            value={filter}
+            resultCount={access.features.length}
+            onChange={(next) => { setFilter(next); setSelection(null); }}
+            onClose={() => setFiltersOpen(false)}
+          />
         </>
       )}
 
@@ -182,6 +194,7 @@ export default function App() {
           index={index}
           origin={userLocation}
           onClose={() => setSearching(false)}
+          onLocate={locateMe}
           onPickFish={pickFish}
           onPickLake={pickLake}
           onPickPlace={pickPlace}

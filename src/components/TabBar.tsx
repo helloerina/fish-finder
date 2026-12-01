@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 export type Tab = "explore" | "saved" | "learn";
 
 const TABS = [
-  { id: "explore", label: "Explore", icon: Compass },
   { id: "saved", label: "Saved", icon: Bookmark },
+  { id: "explore", label: "Explore", icon: Compass },
   { id: "learn", label: "Learn", icon: GraduationCap },
 ] as const;
 

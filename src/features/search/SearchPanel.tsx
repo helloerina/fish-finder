@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, Fish, MapPin, Waves } from "lucide-react";
+import { ArrowLeft, Clock, Fish, LocateFixed, MapPin, Waves } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ interface SearchPanelProps {
   /** Where the visitor is, if they've shared it. Used for the "Near you" suggestions. */
   origin: LngLat | null;
   onClose: () => void;
+  onLocate: () => void;
   onPickFish: (name: string) => void;
   onPickLake: (lake: LakeFeature) => void;
   onPickPlace: (place: Place) => void;
@@ -37,7 +38,7 @@ const Heading = ({ children }: { children: React.ReactNode }) => (
 const lakeCount = (n: number) => `${n} ${n === 1 ? "lake" : "lakes"}`;
 
 /** Full-screen search: suggestions while empty, then matching fish, lakes and towns as you type. */
-export function SearchPanel({ index, origin, onClose, onPickFish, onPickLake, onPickPlace }: SearchPanelProps) {
+export function SearchPanel({ index, origin, onClose, onLocate, onPickFish, onPickLake, onPickPlace }: SearchPanelProps) {
   const [query, setQuery] = useState("");
   const recent = useMemo(loadRecent, []);
   const suggestions = useMemo(() => nearYou(index, origin), [index, origin]);
@@ -73,6 +74,7 @@ export function SearchPanel({ index, origin, onClose, onPickFish, onPickLake, on
       <Separator />
 
       <div className="flex-1 overflow-y-auto px-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <Row icon={LocateFixed} title="Use my current location" onClick={onLocate} />
         {!typing && (
           <>
             {recent.length > 0 && (

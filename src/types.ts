@@ -26,7 +26,17 @@ export type LakeCollection = FeatureCollection<Point, LakeProps>;
 /** Species names recorded at each tested lake, keyed by lake id. */
 export type SpeciesByLake = Record<string, string[]>;
 
-export type SpotFilter = "all" | "shore" | "boat";
+export type SpotKind = "all" | "shore" | "boat";
+
+/** Choices from the Filters sheet. Everything off / "all" means no filtering. */
+export interface SpotFilter {
+  kind: SpotKind;
+  parking: boolean;
+  free: boolean;
+  accessible: boolean;
+}
+
+export const NO_FILTER: SpotFilter = { kind: "all", parking: false, free: false, accessible: false };
 
 export type Selection =
   | { type: "access"; props: AccessProps; coordinates: [number, number] }
