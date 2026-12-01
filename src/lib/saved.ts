@@ -5,8 +5,8 @@ import type { AccessProps } from "@/types";
 export interface SavedSpot {
   props: AccessProps;
   coordinates: [number, number];
-  /** Ticked when the visitor has been to this spot. */
-  visited: boolean;
+  /** Marked as a favourite. */
+  loved: boolean;
 }
 
 const KEY = "fish-finder:saved:v1";
@@ -14,7 +14,9 @@ const KEY = "fish-finder:saved:v1";
 function load(): SavedSpot[] {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as SavedSpot[]) : [];
+    const parsed = raw ? (JSON.parse(raw) as Partial<SavedSpot>[]) : [];
+    // Older saves have no `loved` field.
+    return parsed.map((s) => ({ props: s.props!, coordinates: s.coordinates!, loved: s.loved === true }));
   } catch {
     return [];
   }
@@ -28,7 +30,7 @@ function persist(spots: SavedSpot[]): void {
   }
 }
 
-/** Saved spots, kept on this device only. */
+/** Saved and loved spots, kept on this device only. Loving a spot also saves it. */
 export function useSaved() {
   const [saved, setSaved] = useState<SavedSpot[]>(load);
 
@@ -41,21 +43,29 @@ export function useSaved() {
   }, []);
 
   const isSaved = useCallback((id: number) => saved.some((s) => s.props.id === id), [saved]);
+  const isLoved = useCallback((id: number) => saved.some((s) => s.props.id === id && s.loved), [saved]);
 
   const toggleSaved = useCallback(
     (props: AccessProps, coordinates: [number, number]) =>
       update((spots) =>
         spots.some((s) => s.props.id === props.id)
           ? spots.filter((s) => s.props.id !== props.id)
-          : [{ props, coordinates, visited: false }, ...spots],
+          : [{ props, coordinates, loved: false }, ...spots],
       ),
     [update],
   );
 
-  const setVisited = useCallback(
-    (id: number, visited: boolean) => update((spots) => spots.map((s) => (s.props.id === id ? { ...s, visited } : s))),
+  const toggleLoved = useCallback(
+    (props: AccessProps, coordinates: [number, number]) =>
+      update((spots) =>
+        spots.some((s) => s.props.id === props.id)
+          ? spots.map((s) => (s.props.id === props.id ? { ...s, loved: !s.loved } : s))
+          : [{ props, coordinates, loved: true }, ...spots],
+      ),
     [update],
   );
 
-  return { saved, isSaved, toggleSaved, setVisited };
+  const remove = useCallback((id: number) => update((spots) => spots.filter((s) => s.props.id !== id)), [update]);
+
+  return { saved, isSaved, isLoved, toggleSaved, toggleLoved, remove };
 }

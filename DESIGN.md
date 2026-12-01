@@ -56,7 +56,7 @@ To add another component, copy it from `apps/v4/registry/new-york-v4/ui/` in git
 - **Bottom sheet for details.** Tapping a map pin opens a `Drawer`. One sheet at a time.
 - **Fish lists** show names only (`FishList`), from `public/data/species.json`. The app answers "what fish are recorded near here?", not "can I eat it?". Copy always says *recorded* and notes the source samples fish for testing, so a lake may have other species.
 - **Explore** is the first screen. A search bar on the map opens a full-screen search (`src/features/search/`): recent searches and "Near you" suggestions when empty, then fish, lakes and towns as you type (towns via the Mapbox geocoder). Choosing a fish shows only the lakes and nearby access points that record it, with a chip to clear it. A location button sits beside the search bar (and "Use my current location" is the first row in search). A Filters button (shore/boat, parking, free, wheelchair accessible) and a Map/List toggle sit under it; the list is sorted by distance (`src/features/explore/`).
-- Spot sheet: access facts, a Directions button (draws the driving route on the map via Mapbox Directions, with an "Open in Maps" link for turn-by-turn), and fish recorded nearby with placeholder icons. No personalised copy or checklist here.
+- Spot preview sheet (map pin): name, facts, Save, Directions, "See details" and the first three fish. The full **Spot details** screen (`SpotDetails.tsx`) is opened from "See details", a list row, a Saved spot or a shared link. It has Back, Save / Love / Share, Directions (draws the driving route on the map via Mapbox Directions, with an "Open in Google Maps" link), the fish list, and a Fish ON-Line link when no fish data exists.
 - Three tabs, Explore in the middle: Saved, Explore, Learn (Learn is built next). The Learn skill level is stored on the device (`fish-finder:experience:v1`, `src/lib/profile.ts`); recent searches are stored too (`fish-finder:recent-searches:v1`).
 - **"Nearby fish" copy** must say the fish come from the closest tested waters, not the exact spot.
 - **Data age note** appears on any access-point detail: the data was last verified in 2015.
@@ -79,4 +79,5 @@ To add another component, copy it from `apps/v4/registry/new-york-v4/ui/` in git
 - Better "what lives here" source (Ontario Fish ON-Line species observations)
 - Fish profiles, pixel-art branding
 - Whether Mapbox markers should read tokens directly instead of mirrored hex values
-- **Saved**: the Save button on a spot stores it on the device (`fish-finder:saved:v1`, `src/lib/saved.ts`). The Saved tab lists spots with a "Been here" checkbox, remove, a collapsible trip checklist and an empty state; tapping a spot opens it on the map.
+- **Saved**: Save and Love store spots on the device (`fish-finder:saved:v1`, `src/lib/saved.ts`). Tabs are All and Loved; rows are separate cards. Swipe right to love, swipe left to delete, tap to open the details screen.
+- **Share**: the Share action opens the phone share sheet (or copies the link) with `https://fish-finder-phi.vercel.app/?spot=<id>`, which opens that spot's details.

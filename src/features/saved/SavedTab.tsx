@@ -1,27 +1,25 @@
-import { Bookmark, ClipboardList, X } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Bookmark, Heart } from "lucide-react";
+import { useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
-import { Checklist } from "@/features/spot/Checklist";
-import { loadExperience } from "@/lib/profile";
+import { KIND_LABEL } from "@/features/spot/info";
 import type { SavedSpot } from "@/lib/saved";
+import { cn } from "@/lib/utils";
+import { SwipeRow } from "./SwipeRow";
+
+type Tab = "all" | "loved";
 
 interface SavedTabProps {
   saved: SavedSpot[];
   onOpen: (spot: SavedSpot) => void;
-  onRemove: (spot: SavedSpot) => void;
-  onVisited: (spot: SavedSpot, visited: boolean) => void;
+  onLove: (spot: SavedSpot) => void;
+  onDelete: (spot: SavedSpot) => void;
   onExplore: () => void;
 }
 
-const KIND_LABEL = { "Shoreline Access": "From shore", "Enhanced Shoreline Access": "From shore", "Boat Launch": "Boat launch" } as const;
-
-export function SavedTab({ saved, onOpen, onRemove, onVisited, onExplore }: SavedTabProps) {
-  const [showChecklist, setShowChecklist] = useState(false);
+export function SavedTab({ saved, onOpen, onLove, onDelete, onExplore }: SavedTabProps) {
+  const [tab, setTab] = useState<Tab>("all");
+  const shown = tab === "loved" ? saved.filter((s) => s.loved) : saved;
 
   return (
     <main className="fixed inset-0 z-10 overflow-y-auto bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+5rem)] pt-[calc(env(safe-area-inset-top)+1rem)]">
@@ -36,36 +34,47 @@ export function SavedTab({ saved, onOpen, onRemove, onVisited, onExplore }: Save
         </div>
       ) : (
         <>
-          <Button variant="outline" size="lg" className="mt-4 w-full justify-start" aria-expanded={showChecklist} onClick={() => setShowChecklist((v) => !v)}>
-            <ClipboardList /> {showChecklist ? "Hide trip checklist" : "Show trip checklist"}
-          </Button>
-          {showChecklist && (
-            <div className="mt-2">
-              <Checklist experience={loadExperience() ?? "some"} />
-            </div>
-          )}
-
-          <Card className="mt-4 gap-0 py-0">
-            {saved.map((spot, i) => (
-              <Fragment key={spot.props.id}>
-                {i > 0 && <Separator />}
-                <div className="flex items-center gap-1 pr-1">
-                  <button type="button" onClick={() => onOpen(spot)} className="flex min-h-16 flex-1 flex-col items-start justify-center gap-1 px-4 py-2 text-left">
-                    <span className="text-sm font-medium">{spot.props.name || "Unnamed fishing spot"}</span>
-                    <Badge variant="outline">{KIND_LABEL[spot.props.kind]}</Badge>
-                  </button>
-                  <label className="flex min-h-11 items-center gap-2 px-2 text-xs">
-                    <Checkbox checked={spot.visited} onCheckedChange={(checked) => onVisited(spot, checked === true)} />
-                    Been here
-                  </label>
-                  <Button variant="ghost" size="icon" className="size-11" onClick={() => onRemove(spot)} aria-label={`Remove ${spot.props.name || "spot"} from saved`}>
-                    <X />
-                  </Button>
-                </div>
-              </Fragment>
+          <div role="tablist" className="mt-3 flex border-b">
+            {(["all", "loved"] as const).map((id) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={cn(
+                  "-mb-px mr-6 min-h-11 border-b-2 px-1 text-[15px] font-medium",
+                  tab === id ? "border-foreground font-semibold" : "border-transparent text-muted-foreground",
+                )}
+              >
+                {id === "all" ? "All" : "Loved"}
+              </button>
             ))}
-          </Card>
-          <p className="mt-3 text-xs text-muted-foreground">Saved spots are stored on this device only.</p>
+          </div>
+
+          {shown.length === 0 ? (
+            <p className="px-4 py-12 text-center text-sm text-muted-foreground">
+              No loved spots yet. Swipe a spot right, or tap Love on its details screen.
+            </p>
+          ) : (
+            <ul className="mt-3 flex flex-col gap-2.5">
+              {shown.map((spot) => (
+                <li key={spot.props.id}>
+                  <SwipeRow loved={spot.loved} onOpen={() => onOpen(spot)} onLove={() => onLove(spot)} onDelete={() => onDelete(spot)}>
+                    <div className="flex items-center gap-3 p-4">
+                      <div className="flex-1">
+                        <p className="font-semibold">{spot.props.name || "Unnamed fishing spot"}</p>
+                        <p className="text-sm text-muted-foreground">{KIND_LABEL[spot.props.kind]}</p>
+                      </div>
+                      {spot.loved && <Heart className="size-5 fill-current" aria-label="Loved" />}
+                    </div>
+                  </SwipeRow>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-4 text-xs text-muted-foreground">
+            Tap a spot to see details. Swipe right to love, left to delete. Saved on this device only.
+          </p>
         </>
       )}
     </main>

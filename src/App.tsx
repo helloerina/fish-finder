@@ -10,14 +10,16 @@ import { FiltersSheet } from "@/features/map/FiltersSheet";
 import { RouteCard } from "@/features/map/RouteCard";
 import { MapView, type MapViewHandle } from "@/features/map/MapView";
 import { SearchPanel } from "@/features/search/SearchPanel";
+import { SpotDetails } from "@/features/spot/SpotDetails";
 import { SpotSheet } from "@/features/spot/SpotSheet";
 import { loadData, type AppData } from "@/lib/data";
 import { activeFilterCount, buildIndex, closestSpots, filterAccess, lakesWithFish } from "@/lib/explore";
 import type { Place } from "@/lib/geocode";
 import { addRecent } from "@/lib/recent";
 import { fetchRoute, type Route } from "@/lib/route";
-import { useSaved, type SavedSpot } from "@/lib/saved";
-import { NO_FILTER, type LakeCollection, type LakeFeature, type Selection, type SpotFilter } from "@/types";
+import { useSaved } from "@/lib/saved";
+import { spotIdFromUrl } from "@/lib/share";
+import { NO_FILTER, type AccessProps, type LakeCollection, type LakeFeature, type Selection, type SpotFilter } from "@/types";
 
 type LngLat = [number, number];
 type View = "map" | "list";
@@ -36,11 +38,28 @@ export default function App() {
   const [listOrigin, setListOrigin] = useState<LngLat | null>(null);
   const [route, setRoute] = useState<{ name: string; destination: LngLat; route: Route } | null>(null);
   const [routing, setRouting] = useState(false);
-  const { saved, isSaved, toggleSaved, setVisited } = useSaved();
+  const { saved, isSaved, isLoved, toggleSaved, toggleLoved, remove } = useSaved();
+  // The spot whose full details screen is open, if any.
+  const [details, setDetails] = useState<{ props: AccessProps; coordinates: LngLat } | null>(null);
+  // A spot from a shared link, opened once the data has loaded.
+  const sharedSpotId = useRef(spotIdFromUrl());
+  const sharedSpotAt = useRef<LngLat | null>(null);
   const map = useRef<MapViewHandle | null>(null);
 
   useEffect(() => {
-    loadData().then(setData).catch((e: Error) => setError(e.message));
+    loadData()
+      .then((loaded) => {
+        setData(loaded);
+        const id = sharedSpotId.current;
+        const shared = id === null ? undefined : loaded.access.features.find((f) => f.properties.id === id);
+        if (shared) {
+          const coordinates = shared.geometry.coordinates as LngLat;
+          sharedSpotAt.current = coordinates;
+          setDetails({ props: shared.properties, coordinates });
+        }
+        if (id !== null) window.history.replaceState(null, "", window.location.pathname);
+      })
+      .catch((e: Error) => setError(e.message));
   }, []);
 
   const index = useMemo(() => (data ? buildIndex(data.lakes.features, data.species) : null), [data]);
@@ -75,6 +94,9 @@ export default function App() {
         .then((found) => {
           setRoute({ name, destination, route: found });
           setSelection(null);
+          setDetails(null);
+          setTab("explore");
+          setView("map");
           map.current?.fitTo(found.coordinates);
         })
         .catch(() => alert("Couldn't find a driving route to this spot."))
@@ -99,11 +121,9 @@ export default function App() {
     );
   };
 
-  const openSaved = (spot: SavedSpot) => {
-    setTab("explore");
-    setView("map");
-    map.current?.flyTo(spot.coordinates, 13);
-    setSelection({ type: "access", props: spot.props, coordinates: spot.coordinates });
+  const openDetails = (props: AccessProps, coordinates: LngLat) => {
+    setSelection(null);
+    setDetails({ props, coordinates });
   };
 
   const showMap = () => {
@@ -154,7 +174,11 @@ export default function App() {
     <>
       {/* Kept mounted behind the other tabs so the map keeps its position. */}
       <div className={isExplore ? undefined : "invisible"}>
-        <MapView access={access} lakes={lakes} showAllLakes={fish !== null} route={route?.route.coordinates ?? null} onSelect={setSelection} onBackgroundClick={() => setSelection(null)} onReady={(handle) => (map.current = handle)} />
+        <MapView access={access} lakes={lakes} showAllLakes={fish !== null} route={route?.route.coordinates ?? null} onSelect={setSelection} onBackgroundClick={() => setSelection(null)} onReady={(handle) => {
+          map.current = handle;
+          // Land on the shared spot once the visitor goes Back from its details.
+          if (sharedSpotAt.current) handle.flyTo(sharedSpotAt.current, 12);
+        }} />
       </div>
 
       {isExplore && (
@@ -204,12 +228,13 @@ export default function App() {
           {view === "list" && (
             <SpotList
               spots={listSpots}
+              data={data}
               fromLabel={userLocation ? "you" : "the middle of the map"}
-              onSelect={(s) => { setSelection(s); }}
+              onOpen={openDetails}
             />
           )}
 
-          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} isSaved={isSaved} onToggleSave={toggleSaved} onClose={() => setSelection(null)} />
+          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} onDetails={openDetails} isSaved={isSaved} onToggleSave={toggleSaved} onClose={() => setSelection(null)} />
           {route && view === "map" && (
             <RouteCard name={route.name} destination={route.destination} route={route.route} onClose={() => setRoute(null)} />
           )}
@@ -226,9 +251,9 @@ export default function App() {
       {tab === "saved" && (
         <SavedTab
           saved={saved}
-          onOpen={openSaved}
-          onRemove={(spot) => toggleSaved(spot.props, spot.coordinates)}
-          onVisited={(spot, visited) => setVisited(spot.props.id, visited)}
+          onOpen={(spot) => openDetails(spot.props, spot.coordinates)}
+          onLove={(spot) => toggleLoved(spot.props, spot.coordinates)}
+          onDelete={(spot) => remove(spot.props.id)}
           onExplore={() => setTab("explore")}
         />
       )}
@@ -239,7 +264,21 @@ export default function App() {
         </main>
       )}
 
-      <TabBar value={tab} onChange={setTab} />
+      {details && (
+        <SpotDetails
+          spot={details}
+          data={data}
+          saved={isSaved(details.props.id)}
+          loved={isLoved(details.props.id)}
+          routing={routing}
+          onToggleSave={() => toggleSaved(details.props, details.coordinates)}
+          onToggleLove={() => toggleLoved(details.props, details.coordinates)}
+          onDirections={() => getDirections(details.props.name, details.coordinates)}
+          onBack={() => setDetails(null)}
+        />
+      )}
+
+      <TabBar value={tab} onChange={(next) => { setDetails(null); setTab(next); }} />
 
       {searching && (
         <SearchPanel

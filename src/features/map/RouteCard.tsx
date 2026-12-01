@@ -29,7 +29,7 @@ export function RouteCard({ name, destination, route, onClose }: RouteCardProps)
       </div>
       <Button asChild variant="outline" size="lg">
         <a href={directionsUrl(destination)} target="_blank" rel="noreferrer">
-          <ExternalLink /> Open in Maps for turn-by-turn
+          <ExternalLink /> Open in Google Maps
         </a>
       </Button>
     </Card>

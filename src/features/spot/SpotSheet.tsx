@@ -1,4 +1,4 @@
-import { Bookmark, Navigation, X } from "lucide-react";
+import { Bookmark, ChevronRight, Navigation, X } from "lucide-react";
 import { Fragment } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -15,31 +15,19 @@ import {
 import type { AppData } from "@/lib/data";
 import { findNearbyFish } from "@/lib/fish";
 import { distanceKm } from "@/lib/geo";
-import type { AccessProps, Flag, Selection } from "@/types";
+import type { AccessProps, Selection } from "@/types";
 import { FishList } from "./FishList";
+import { FISH_SOURCE_NOTE, Heading, KIND_LABEL, Note, spotFacts } from "./info";
 
-const KIND_LABEL: Record<AccessProps["kind"], string> = {
-  "Shoreline Access": "From shore",
-  "Enhanced Shoreline Access": "From shore · dock or pier",
-  "Boat Launch": "Boat launch",
-};
-
-const yesNo = (flag: Flag, yes: string, no: string) => (flag === "Yes" ? yes : flag === "No" ? no : null);
-
-const Heading = ({ children }: { children: React.ReactNode }) => (
-  <h3 className="mb-2 mt-5 text-sm font-semibold">{children}</h3>
-);
-const Note = ({ children }: { children: React.ReactNode }) => (
-  <p className="mt-2 text-xs text-muted-foreground">{children}</p>
-);
-
-const FISH_SOURCE_NOTE =
-  "Species come from the Guide to Eating Ontario Fish (2026), which lists fish that were sampled for testing. A lake may have other species too.";
+/** How many fish the preview shows before "See details". */
+const PREVIEW_FISH = 3;
 
 interface SpotSheetProps {
   selection: Selection | null;
   data: AppData;
   onSelect: (selection: Selection) => void;
+  /** Open the full details screen. */
+  onDetails: (props: AccessProps, coordinates: [number, number]) => void;
   /** Show the route to a spot on the map. */
   onDirections: (name: string, destination: [number, number]) => void;
   routing: boolean;
@@ -49,64 +37,59 @@ interface SpotSheetProps {
 }
 
 /**
- * Details for the tapped map pin. Non-modal so the map stays usable behind it
+ * Preview for the tapped map pin. Non-modal so the map stays usable behind it
  * (no dark overlay; tapping another pin swaps the content).
  */
-export function SpotSheet({ selection, data, onSelect, onDirections, routing, isSaved, onToggleSave, onClose }: SpotSheetProps) {
+export function SpotSheet({ selection, data, onSelect, onDetails, onDirections, routing, isSaved, onToggleSave, onClose }: SpotSheetProps) {
   return (
     <Drawer modal={false} open={selection !== null} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent className="max-h-[62vh]">
         <Button variant="ghost" size="icon" className="absolute right-2 top-2 z-10 size-11" onClick={onClose} aria-label="Close">
           <X />
         </Button>
-        {selection?.type === "access" && <AccessDetails selection={selection} data={data} onDirections={onDirections} routing={routing} saved={isSaved(selection.props.id)} onToggleSave={onToggleSave} />}
+        {selection?.type === "access" && (
+          <AccessPreview
+            selection={selection}
+            data={data}
+            saved={isSaved(selection.props.id)}
+            routing={routing}
+            onDetails={onDetails}
+            onDirections={onDirections}
+            onToggleSave={onToggleSave}
+          />
+        )}
         {selection?.type === "lake" && <LakeDetails selection={selection} data={data} onSelect={onSelect} />}
       </DrawerContent>
     </Drawer>
   );
 }
 
-function AccessDetails({
+function AccessPreview({
   selection,
   data,
-  onDirections,
-  routing,
   saved,
+  routing,
+  onDetails,
+  onDirections,
   onToggleSave,
 }: {
   selection: Extract<Selection, { type: "access" }>;
   data: AppData;
-  onDirections: SpotSheetProps["onDirections"];
-  routing: boolean;
   saved: boolean;
+  routing: boolean;
+  onDetails: SpotSheetProps["onDetails"];
+  onDirections: SpotSheetProps["onDirections"];
   onToggleSave: SpotSheetProps["onToggleSave"];
 }) {
   const { props, coordinates } = selection;
-  const { lakes, fish } = findNearbyFish(coordinates, data.lakes.features, data.species);
-  const facts = [
-    yesNo(props.parking, "Parking", "No parking"),
-    yesNo(props.access, "Accessible", "Not wheelchair accessible"),
-    yesNo(props.fee, "Fee", "Free"),
-  ].filter(Boolean);
-
-  const fishSection = (
-    <section>
-      <Heading>Fish recorded nearby</Heading>
-      {fish.length > 0 ? <FishList fish={fish} /> : <Note>No sampled lakes within 10 km of this spot.</Note>}
-      {lakes.length > 0 && (
-        <Note>
-          Based on {lakes.map((l) => l.properties.name).join(", ")} — the closest sampled waters, not a guarantee of
-          what's at this exact spot. {FISH_SOURCE_NOTE}
-        </Note>
-      )}
-    </section>
-  );
+  const { fish } = findNearbyFish(coordinates, data.lakes.features, data.species);
+  const facts = spotFacts(props);
 
   return (
     <>
       <DrawerHeader className="group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-        <DrawerTitle className="text-xl">{props.name || "Unnamed fishing spot"}</DrawerTitle>
-        <DrawerDescription className="sr-only">Details about this fishing spot</DrawerDescription>
+        <DrawerTitle className="pr-10 text-xl">{props.name || "Unnamed fishing spot"}</DrawerTitle>
+        <DrawerDescription className="sr-only">Preview of this fishing spot</DrawerDescription>
         <div className="flex flex-wrap gap-1.5">
           <Badge>{KIND_LABEL[props.kind]}</Badge>
           {facts.map((fact) => (
@@ -115,16 +98,23 @@ function AccessDetails({
         </div>
       </DrawerHeader>
       <div data-vaul-no-drag className="overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-        <div className="mt-1 flex gap-2">
-          <Button size="lg" className="flex-1" disabled={routing} onClick={() => onDirections(props.name, coordinates)}>
-            <Navigation /> {routing ? "Finding route…" : "Directions"}
-          </Button>
+        <div className="flex gap-2">
           <Button variant="outline" size="lg" className="flex-1" aria-pressed={saved} onClick={() => onToggleSave(props, coordinates)}>
             <Bookmark className={saved ? "fill-current" : undefined} /> {saved ? "Saved" : "Save"}
           </Button>
+          <Button size="lg" className="flex-1" disabled={routing} onClick={() => onDirections(props.name, coordinates)}>
+            <Navigation /> {routing ? "Finding route…" : "Directions"}
+          </Button>
         </div>
-        {fishSection}
-        <Note>Access point details are from Ontario open data last checked in 2015 — conditions may have changed.</Note>
+        <Button variant="link" className="mt-1 px-0" onClick={() => onDetails(props, coordinates)}>
+          See details <ChevronRight />
+        </Button>
+        <Heading>Fish recorded nearby</Heading>
+        {fish.length > 0 ? (
+          <FishList fish={fish.slice(0, PREVIEW_FISH)} />
+        ) : (
+          <Note>No sampled lakes within 10 km of this spot.</Note>
+        )}
       </div>
     </>
   );
