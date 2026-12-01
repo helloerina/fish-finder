@@ -13,6 +13,12 @@ const ONTARIO_CENTER: LngLat = [-80.5, 45.0];
 /** Lakes are hidden when zoomed far out, unless the visitor is looking at one fish's lakes. */
 const LAKE_MIN_ZOOM = 7;
 
+const routeData = (route: LngLat[] | null): GeoJSON.Feature<GeoJSON.LineString> => ({
+  type: "Feature",
+  properties: {},
+  geometry: { type: "LineString", coordinates: route ?? [] },
+});
+
 export interface MapViewHandle {
   flyTo: (center: LngLat, zoom: number) => void;
   /** Zoom so every given point is visible. */
@@ -26,6 +32,8 @@ interface MapViewProps {
   lakes: LakeCollection;
   /** Show every lake at all zoom levels (used when viewing the lakes for one fish). */
   showAllLakes: boolean;
+  /** A route to draw as a line, or null for none. */
+  route: LngLat[] | null;
   onSelect: (selection: Selection) => void;
   /** Called when the visitor taps empty map, so the open sheet can close. */
   onBackgroundClick: () => void;
@@ -33,11 +41,11 @@ interface MapViewProps {
   onReady?: (handle: MapViewHandle) => void;
 }
 
-export function MapView({ access, lakes, showAllLakes, onSelect, onBackgroundClick, onReady }: MapViewProps) {
+export function MapView({ access, lakes, showAllLakes, route, onSelect, onBackgroundClick, onReady }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
-  const latest = useRef({ access, lakes, showAllLakes, onSelect, onBackgroundClick });
-  latest.current = { access, lakes, showAllLakes, onSelect, onBackgroundClick };
+  const latest = useRef({ access, lakes, showAllLakes, route, onSelect, onBackgroundClick });
+  latest.current = { access, lakes, showAllLakes, route, onSelect, onBackgroundClick };
 
   // Create the map once.
   useEffect(() => {
@@ -56,6 +64,9 @@ export function MapView({ access, lakes, showAllLakes, onSelect, onBackgroundCli
       map.addSource(SOURCE.lakes, { type: "geojson", data: initial.lakes });
       map.addSource(SOURCE.access, { type: "geojson", data: initial.access, cluster: true, clusterRadius: 40, clusterMaxZoom: 9 });
 
+      map.addSource(SOURCE.route, { type: "geojson", data: routeData(initial.route) });
+      map.addLayer({ id: LAYER.route, type: "line", source: SOURCE.route, layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#2563eb", "line-width": 5, "line-opacity": 0.85 } });
       map.addLayer({ id: LAYER.lakes, type: "circle", source: SOURCE.lakes, minzoom: initial.showAllLakes ? 0 : LAKE_MIN_ZOOM, paint: {
         "circle-radius": 5, "circle-color": "#7fb3d5", "circle-stroke-color": "#22305a", "circle-stroke-width": 1.5 } });
       map.addLayer({ id: LAYER.clusters, type: "circle", source: SOURCE.access, filter: ["has", "point_count"], paint: {
@@ -107,7 +118,7 @@ export function MapView({ access, lakes, showAllLakes, onSelect, onBackgroundCli
         fitTo: (points) => {
           if (points.length === 0) return;
           const bounds = points.reduce((b, p) => b.extend(p), new mapboxgl.LngLatBounds(points[0], points[0]));
-          map.fitBounds(bounds, { padding: { top: 170, bottom: 120, left: 40, right: 40 }, maxZoom: 11 });
+          map.fitBounds(bounds, { padding: { top: 170, bottom: 220, left: 40, right: 40 }, maxZoom: 11 });
         },
         getCenter: () => map.getCenter().toArray() as LngLat,
       });
@@ -130,6 +141,12 @@ export function MapView({ access, lakes, showAllLakes, onSelect, onBackgroundCli
     if (!map?.getSource(SOURCE.lakes)) return;
     (map.getSource(SOURCE.lakes) as mapboxgl.GeoJSONSource).setData(lakes);
   }, [lakes]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map?.getSource(SOURCE.route)) return;
+    (map.getSource(SOURCE.route) as mapboxgl.GeoJSONSource).setData(routeData(route));
+  }, [route]);
 
   useEffect(() => {
     const map = mapRef.current;

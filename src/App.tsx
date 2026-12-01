@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SpotList } from "@/features/explore/SpotList";
 import { FiltersSheet } from "@/features/map/FiltersSheet";
+import { RouteCard } from "@/features/map/RouteCard";
 import { MapView, type MapViewHandle } from "@/features/map/MapView";
 import { SearchPanel } from "@/features/search/SearchPanel";
 import { SpotSheet } from "@/features/spot/SpotSheet";
@@ -13,6 +14,7 @@ import { loadData, type AppData } from "@/lib/data";
 import { activeFilterCount, buildIndex, closestSpots, filterAccess, lakesWithFish } from "@/lib/explore";
 import type { Place } from "@/lib/geocode";
 import { addRecent } from "@/lib/recent";
+import { fetchRoute, type Route } from "@/lib/route";
 import { NO_FILTER, type LakeCollection, type LakeFeature, type Selection, type SpotFilter } from "@/types";
 
 type LngLat = [number, number];
@@ -35,6 +37,8 @@ export default function App() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [userLocation, setUserLocation] = useState<LngLat | null>(null);
   const [listOrigin, setListOrigin] = useState<LngLat | null>(null);
+  const [route, setRoute] = useState<{ name: string; destination: LngLat; route: Route } | null>(null);
+  const [routing, setRouting] = useState(false);
   const map = useRef<MapViewHandle | null>(null);
 
   useEffect(() => {
@@ -64,6 +68,36 @@ export default function App() {
         map.current?.flyTo(here, 10);
       },
       () => alert("Couldn't get your location. You can still pan and zoom the map."),
+    );
+  };
+
+  const getDirections = (name: string, destination: LngLat) => {
+    const start = (from: LngLat) => {
+      fetchRoute(from, destination)
+        .then((found) => {
+          setRoute({ name, destination, route: found });
+          setSelection(null);
+          map.current?.fitTo(found.coordinates);
+        })
+        .catch(() => alert("Couldn't find a driving route to this spot."))
+        .finally(() => setRouting(false));
+    };
+    setRouting(true);
+    if (userLocation) return start(userLocation);
+    if (!navigator.geolocation) {
+      setRouting(false);
+      return alert("Your device can't share its location, so we can't draw a route.");
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const here: LngLat = [pos.coords.longitude, pos.coords.latitude];
+        setUserLocation(here);
+        start(here);
+      },
+      () => {
+        setRouting(false);
+        alert("We need your location to draw a route. Allow location access and try again.");
+      },
     );
   };
 
@@ -115,7 +149,7 @@ export default function App() {
     <>
       {/* Kept mounted behind the other tabs so the map keeps its position. */}
       <div className={isExplore ? undefined : "invisible"}>
-        <MapView access={access} lakes={lakes} showAllLakes={fish !== null} onSelect={setSelection} onBackgroundClick={() => setSelection(null)} onReady={(handle) => (map.current = handle)} />
+        <MapView access={access} lakes={lakes} showAllLakes={fish !== null} route={route?.route.coordinates ?? null} onSelect={setSelection} onBackgroundClick={() => setSelection(null)} onReady={(handle) => (map.current = handle)} />
       </div>
 
       {isExplore && (
@@ -170,7 +204,10 @@ export default function App() {
             />
           )}
 
-          <SpotSheet selection={selection} data={data} onSelect={setSelection} onClose={() => setSelection(null)} />
+          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} onClose={() => setSelection(null)} />
+          {route && view === "map" && (
+            <RouteCard name={route.name} destination={route.destination} route={route.route} onClose={() => setRoute(null)} />
+          )}
           <FiltersSheet
             open={filtersOpen}
             value={filter}

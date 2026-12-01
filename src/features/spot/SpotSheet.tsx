@@ -13,7 +13,6 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import type { AppData } from "@/lib/data";
-import { directionsUrl } from "@/lib/directions";
 import { findNearbyFish } from "@/lib/fish";
 import { distanceKm } from "@/lib/geo";
 import type { AccessProps, Flag, Selection } from "@/types";
@@ -41,6 +40,9 @@ interface SpotSheetProps {
   selection: Selection | null;
   data: AppData;
   onSelect: (selection: Selection) => void;
+  /** Show the route to a spot on the map. */
+  onDirections: (name: string, destination: [number, number]) => void;
+  routing: boolean;
   onClose: () => void;
 }
 
@@ -48,21 +50,31 @@ interface SpotSheetProps {
  * Details for the tapped map pin. Non-modal so the map stays usable behind it
  * (no dark overlay; tapping another pin swaps the content).
  */
-export function SpotSheet({ selection, data, onSelect, onClose }: SpotSheetProps) {
+export function SpotSheet({ selection, data, onSelect, onDirections, routing, onClose }: SpotSheetProps) {
   return (
     <Drawer modal={false} open={selection !== null} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent className="max-h-[62vh]">
         <Button variant="ghost" size="icon" className="absolute right-2 top-2 z-10 size-11" onClick={onClose} aria-label="Close">
           <X />
         </Button>
-        {selection?.type === "access" && <AccessDetails selection={selection} data={data} />}
+        {selection?.type === "access" && <AccessDetails selection={selection} data={data} onDirections={onDirections} routing={routing} />}
         {selection?.type === "lake" && <LakeDetails selection={selection} data={data} onSelect={onSelect} />}
       </DrawerContent>
     </Drawer>
   );
 }
 
-function AccessDetails({ selection, data }: { selection: Extract<Selection, { type: "access" }>; data: AppData }) {
+function AccessDetails({
+  selection,
+  data,
+  onDirections,
+  routing,
+}: {
+  selection: Extract<Selection, { type: "access" }>;
+  data: AppData;
+  onDirections: SpotSheetProps["onDirections"];
+  routing: boolean;
+}) {
   const { props, coordinates } = selection;
   const { lakes, fish } = findNearbyFish(coordinates, data.lakes.features, data.species);
   const facts = [
@@ -97,10 +109,8 @@ function AccessDetails({ selection, data }: { selection: Extract<Selection, { ty
         </div>
       </DrawerHeader>
       <div data-vaul-no-drag className="overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-        <Button asChild size="lg" className="mt-1 w-full">
-          <a href={directionsUrl(coordinates)} target="_blank" rel="noreferrer">
-            <Navigation /> Directions
-          </a>
+        <Button size="lg" className="mt-1 w-full" disabled={routing} onClick={() => onDirections(props.name, coordinates)}>
+          <Navigation /> {routing ? "Finding route…" : "Directions"}
         </Button>
         {fishSection}
         <Note>Access point details are from Ontario open data last checked in 2015 — conditions may have changed.</Note>
