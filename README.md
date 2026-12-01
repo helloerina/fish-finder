@@ -1,4 +1,4 @@
-# Fish Finder
+# 🐟 Fish Finder
 
 A beginner-friendly map of places to fish in Ontario, built on open data.
 
