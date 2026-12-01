@@ -3,13 +3,13 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { useEffect, useRef } from "react";
 
 import type { AccessCollection, AccessProps, LakeCollection, LakeProps, Selection } from "@/types";
+import { ONTARIO_CENTER } from "@/lib/geo";
 import { LAYER, NOT_CLUSTER, SOURCE } from "./layers";
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
 
 type LngLat = [number, number];
 
-const ONTARIO_CENTER: LngLat = [-80.5, 45.0];
 /** Lakes are hidden when zoomed far out, unless the visitor is looking at one fish's lakes. */
 const LAKE_MIN_ZOOM = 7;
 
@@ -57,7 +57,6 @@ export function MapView({ access, lakes, showAllLakes, route, onSelect, onBackgr
       zoom: 5.4,
     });
     mapRef.current = map;
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-left");
 
     map.on("load", () => {
       const initial = latest.current;

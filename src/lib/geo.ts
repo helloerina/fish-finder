@@ -6,3 +6,6 @@ export function distanceKm(a: [number, number], b: [number, number]): number {
     Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(((b[0] - a[0]) * rad) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
 }
+
+/** Roughly the middle of the fishing country, used until we know where the visitor is. */
+export const ONTARIO_CENTER: [number, number] = [-80.5, 45.0];

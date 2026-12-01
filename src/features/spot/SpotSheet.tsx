@@ -15,7 +15,7 @@ import { distanceKm } from "@/lib/geo";
 import type { AccessProps, Selection } from "@/types";
 import { FishList } from "./FishList";
 import { FISH_SOURCE_NOTE, Heading, KIND_LABEL, Note } from "./info";
-import { ShareButton, SpotContent, type SaveState } from "./SpotContent";
+import { SpotContent } from "./SpotContent";
 
 interface SpotSheetProps {
   selection: Selection | null;
@@ -24,8 +24,8 @@ interface SpotSheetProps {
   /** Show the route to a spot on the map. */
   onDirections: (name: string, destination: [number, number]) => void;
   routing: boolean;
-  stateOf: (id: number) => SaveState;
-  onCycle: (props: AccessProps, coordinates: [number, number]) => void;
+  isSaved: (id: number) => boolean;
+  onToggleSave: (props: AccessProps, coordinates: [number, number]) => void;
   onClose: () => void;
 }
 
@@ -33,21 +33,20 @@ interface SpotSheetProps {
  * Sheet for the tapped map pin. Non-modal with no overlay, so the map stays
  * movable behind it. Shows the same content as the full-screen details.
  */
-export function SpotSheet({ selection, data, onSelect, onDirections, routing, stateOf, onCycle, onClose }: SpotSheetProps) {
+export function SpotSheet({ selection, data, onSelect, onDirections, routing, isSaved, onToggleSave, onClose }: SpotSheetProps) {
   return (
     <Drawer modal={false} open={selection !== null} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent overlay={false} className="max-h-[62vh]">
         {selection?.type === "access" && (
           <div data-vaul-no-drag className="overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
             <DrawerDescription className="sr-only">Details for this fishing spot</DrawerDescription>
-            <div className="flex justify-end"><ShareButton props={selection.props} /></div>
             <SpotContent
               spot={selection}
               data={data}
-              state={stateOf(selection.props.id)}
+              saved={isSaved(selection.props.id)}
               routing={routing}
               titleAs={DrawerTitle}
-              onCycle={() => onCycle(selection.props, selection.coordinates)}
+              onToggleSave={() => onToggleSave(selection.props, selection.coordinates)}
               onDirections={() => onDirections(selection.props.name, selection.coordinates)}
             />
           </div>

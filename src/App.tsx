@@ -6,14 +6,15 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LearnTab } from "@/features/learn/LearnTab";
 import { SavedTab } from "@/features/saved/SavedTab";
+import { NearbySuggestions, pickSuggestions } from "@/features/explore/NearbySuggestions";
 import { SpotList } from "@/features/explore/SpotList";
 import { FiltersSheet } from "@/features/map/FiltersSheet";
 import { RouteCard } from "@/features/map/RouteCard";
 import { MapView, type MapViewHandle } from "@/features/map/MapView";
 import { SearchPanel } from "@/features/search/SearchPanel";
 import { SpotDetails } from "@/features/spot/SpotDetails";
-import type { SaveState } from "@/features/spot/SpotContent";
 import { SpotSheet } from "@/features/spot/SpotSheet";
+import { ONTARIO_CENTER } from "@/lib/geo";
 import { loadData, type AppData } from "@/lib/data";
 import { activeFilterCount, buildIndex, closestSpots, filterAccess, lakesWithFish } from "@/lib/explore";
 import type { Place } from "@/lib/geocode";
@@ -40,8 +41,7 @@ export default function App() {
   const [listOrigin, setListOrigin] = useState<LngLat | null>(null);
   const [route, setRoute] = useState<{ name: string; destination: LngLat; route: Route } | null>(null);
   const [routing, setRouting] = useState(false);
-  const { saved, isSaved, isLoved, toggleLoved, cycle, remove } = useSaved();
-  const stateOf = (id: number): SaveState => (isLoved(id) ? "loved" : isSaved(id) ? "saved" : "none");
+  const { saved, isSaved, toggleSaved, toggleLoved, remove } = useSaved();
   // The spot whose full details screen is open, if any.
   const [details, setDetails] = useState<{ props: AccessProps; coordinates: LngLat } | null>(null);
   // A spot from a shared link, opened once the data has loaded.
@@ -77,6 +77,24 @@ export default function App() {
     () => (access && listOriginOrUser ? closestSpots(access.features, listOriginOrUser) : []),
     [access, listOriginOrUser],
   );
+
+  // Suggested spots on the landing: the closest ones that have fish recorded nearby.
+  const suggestions = useMemo(
+    () => (data && access ? pickSuggestions(closestSpots(access.features, userLocation ?? ONTARIO_CENTER, 60), data) : []),
+    [data, access, userLocation],
+  );
+
+  // If the visitor already allowed location before, use it quietly. We never ask on load.
+  useEffect(() => {
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((status) => {
+        if (status.state === "granted") {
+          navigator.geolocation.getCurrentPosition((pos) => setUserLocation([pos.coords.longitude, pos.coords.latitude]));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const locateMe = () => {
     navigator.geolocation?.getCurrentPosition(
@@ -237,7 +255,17 @@ export default function App() {
             />
           )}
 
-          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} stateOf={stateOf} onCycle={cycle} onClose={() => setSelection(null)} />
+          {view === "map" && !selection && !route && fish === null && !details && !searching && !filtersOpen && (
+            <NearbySuggestions
+              suggestions={suggestions}
+              onOpen={(props, coordinates) => {
+                setSelection({ type: "access", props, coordinates });
+                map.current?.flyTo(coordinates, 12);
+              }}
+            />
+          )}
+
+          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} isSaved={isSaved} onToggleSave={toggleSaved} onClose={() => setSelection(null)} />
           {route && view === "map" && (
             <RouteCard name={route.name} destination={route.destination} route={route.route} onClose={() => setRoute(null)} />
           )}
@@ -267,9 +295,9 @@ export default function App() {
         <SpotDetails
           spot={details}
           data={data}
-          state={stateOf(details.props.id)}
+          saved={isSaved(details.props.id)}
           routing={routing}
-          onCycle={() => cycle(details.props, details.coordinates)}
+          onToggleSave={() => toggleSaved(details.props, details.coordinates)}
           onDirections={() => getDirections(details.props.name, details.coordinates)}
           onBack={() => setDetails(null)}
         />
