@@ -18,9 +18,9 @@ export function FilterBar({ value, onChange }: FilterBarProps) {
       aria-label="Filter fishing spots"
       className="max-w-full overflow-x-auto"
     >
-      <ToggleGroupItem value="all" className="min-h-11 bg-background data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">All spots</ToggleGroupItem>
-      <ToggleGroupItem value="shore" className="min-h-11 bg-background data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">From shore</ToggleGroupItem>
-      <ToggleGroupItem value="boat" className="min-h-11 bg-background data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Boat launch</ToggleGroupItem>
+      <ToggleGroupItem value="all" className="min-h-11 bg-background data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">All</ToggleGroupItem>
+      <ToggleGroupItem value="shore" className="min-h-11 bg-background data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Shore</ToggleGroupItem>
+      <ToggleGroupItem value="boat" className="min-h-11 bg-background data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Boat</ToggleGroupItem>
     </ToggleGroup>
   );
 }
