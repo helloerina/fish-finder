@@ -88,7 +88,7 @@ export default function App() {
     setSearching(false);
     showMap();
     map.current?.flyTo(lake.geometry.coordinates as LngLat, 12);
-    setSelection({ type: "lake", props: lake.properties });
+    setSelection({ type: "lake", props: lake.properties, coordinates: lake.geometry.coordinates as LngLat });
   };
 
   const pickPlace = (place: Place) => {
@@ -115,7 +115,7 @@ export default function App() {
     <>
       {/* Kept mounted behind the other tabs so the map keeps its position. */}
       <div className={isExplore ? undefined : "invisible"}>
-        <MapView access={access} lakes={lakes} showAllLakes={fish !== null} onSelect={setSelection} onReady={(handle) => (map.current = handle)} />
+        <MapView access={access} lakes={lakes} showAllLakes={fish !== null} onSelect={setSelection} onBackgroundClick={() => setSelection(null)} onReady={(handle) => (map.current = handle)} />
       </div>
 
       {isExplore && (
@@ -170,7 +170,7 @@ export default function App() {
             />
           )}
 
-          <SpotSheet selection={selection} data={data} onClose={() => setSelection(null)} />
+          <SpotSheet selection={selection} data={data} onSelect={setSelection} onClose={() => setSelection(null)} />
           <FiltersSheet
             open={filtersOpen}
             value={filter}

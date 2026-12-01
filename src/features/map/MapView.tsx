@@ -27,15 +27,17 @@ interface MapViewProps {
   /** Show every lake at all zoom levels (used when viewing the lakes for one fish). */
   showAllLakes: boolean;
   onSelect: (selection: Selection) => void;
+  /** Called when the visitor taps empty map, so the open sheet can close. */
+  onBackgroundClick: () => void;
   /** Receives controls once the map is ready, so other UI can move it. */
   onReady?: (handle: MapViewHandle) => void;
 }
 
-export function MapView({ access, lakes, showAllLakes, onSelect, onReady }: MapViewProps) {
+export function MapView({ access, lakes, showAllLakes, onSelect, onBackgroundClick, onReady }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
-  const latest = useRef({ access, lakes, showAllLakes, onSelect });
-  latest.current = { access, lakes, showAllLakes, onSelect };
+  const latest = useRef({ access, lakes, showAllLakes, onSelect, onBackgroundClick });
+  latest.current = { access, lakes, showAllLakes, onSelect, onBackgroundClick };
 
   // Create the map once.
   useEffect(() => {
@@ -85,7 +87,14 @@ export function MapView({ access, lakes, showAllLakes, onSelect, onReady }: MapV
 
       map.on("click", LAYER.lakes, (e) => {
         const feature = e.features?.[0];
-        if (feature) latest.current.onSelect({ type: "lake", props: feature.properties as LakeProps });
+        if (!feature) return;
+        const coordinates = (feature.geometry as GeoJSON.Point).coordinates as LngLat;
+        latest.current.onSelect({ type: "lake", props: feature.properties as LakeProps, coordinates });
+      });
+
+      map.on("click", (e) => {
+        const hit = map.queryRenderedFeatures(e.point, { layers: [LAYER.clusters, LAYER.access, LAYER.lakes] });
+        if (hit.length === 0) latest.current.onBackgroundClick();
       });
 
       for (const layer of [LAYER.clusters, LAYER.access, LAYER.lakes]) {

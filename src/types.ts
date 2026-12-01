@@ -40,4 +40,4 @@ export const NO_FILTER: SpotFilter = { kind: "all", parking: false, free: false,
 
 export type Selection =
   | { type: "access"; props: AccessProps; coordinates: [number, number] }
-  | { type: "lake"; props: LakeProps };
+  | { type: "lake"; props: LakeProps; coordinates: [number, number] };
