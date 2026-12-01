@@ -1,0 +1,27 @@
+:root{--navy:#22305a;--ember:#e0603a;--cream:#f3ead8;--ink:#1d2433;--sage:#3d6b3a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+#map{position:fixed;inset:0}
+.topbar{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(var(--cream) 80%,transparent);display:flex;flex-direction:column;gap:8px;z-index:2;pointer-events:none}
+.topbar>*{pointer-events:auto}
+h1{margin:0;font-size:22px;color:var(--navy);letter-spacing:.01em}
+.chips{display:flex;gap:8px;overflow-x:auto}
+.chip{border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;padding:10px 16px;font-size:16px;font-weight:600;min-height:44px;white-space:nowrap}
+.chip.on{background:var(--navy);color:#fff}
+#locate{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:2;border:2px solid var(--navy);background:var(--ember);color:#fff;font-weight:700;font-size:16px;border-radius:999px;padding:12px 18px;min-height:48px;box-shadow:0 3px 0 var(--navy)}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;background:var(--cream);border-top:3px solid var(--navy);border-radius:18px 18px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 22px);z-index:3;box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+.sheet[hidden]{display:none}
+#close{position:absolute;top:8px;right:10px;border:0;background:none;font-size:34px;line-height:1;color:var(--navy);min-width:44px;min-height:44px}
+.sheet h2{margin:0 40px 4px 0;font-size:22px;color:var(--navy)}
+.kind{display:inline-block;margin:0 0 10px;padding:4px 10px;border-radius:999px;background:var(--navy);color:#fff;font-size:14px;font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.facts li{background:#fff;border:1.5px solid #cdbf9f;border-radius:10px;padding:6px 10px;font-size:15px}
+.sheet h3{margin:14px 0 6px;font-size:16px;color:var(--navy)}
+.fish{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed #cdbf9f;font-size:16px}
+.tag{font-weight:700;white-space:nowrap}
+.t0{color:#a8321a}.t1{color:#9a4a1c}.t2{color:#7a6a1c}.t3{color:var(--sage)}
+.note{font-size:14px;color:#5b5246;margin:8px 0 0}
+.check{list-style:none;margin:0;padding:0}
+.check li{padding:8px 0}
+.check label{display:flex;gap:10px;align-items:center;font-size:16px;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--navy)}
