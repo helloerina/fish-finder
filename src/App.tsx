@@ -33,8 +33,8 @@ export default function App() {
     <>
       <MapView data={data} filter={filter} onSelect={setSelection} onReady={(handle) => (map.current = handle)} />
 
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-10 flex flex-col gap-2 bg-gradient-to-b from-background from-80% to-transparent px-3 pb-3 pt-[calc(env(safe-area-inset-top)+0.625rem)]">
-        <h1 className="text-2xl font-bold text-primary">Fish Finder</h1>
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-10 flex flex-col gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.625rem)]">
+        <h1 className="w-fit rounded-md bg-background px-3 py-1 text-lg font-semibold shadow-xs">Fish Finder</h1>
         <div className="pointer-events-auto">
           <FilterBar
             value={filter}
@@ -47,10 +47,9 @@ export default function App() {
       </header>
 
       <Button
-        variant="accent"
         size="lg"
         onClick={locateMe}
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-3 z-10 shadow-[0_3px_0_var(--primary)]"
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-3 z-10 shadow-md"
       >
         <MapPin /> Near me
       </Button>

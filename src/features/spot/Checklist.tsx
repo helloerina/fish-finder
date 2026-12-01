@@ -1,4 +1,7 @@
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
+import { Fragment } from "react";
 
 const ITEMS = [
   "Fishing licence (if you're 18–64)",
@@ -10,15 +13,16 @@ const ITEMS = [
 
 export function Checklist() {
   return (
-    <ul>
-      {ITEMS.map((item) => (
-        <li key={item}>
-          <label className="flex min-h-11 items-center gap-3 text-base">
+    <Card className="gap-0 py-0">
+      {ITEMS.map((item, i) => (
+        <Fragment key={item}>
+          {i > 0 && <Separator />}
+          <label className="flex min-h-11 items-center gap-3 px-4 text-sm">
             <Checkbox />
             {item}
           </label>
-        </li>
+        </Fragment>
       ))}
-    </ul>
+    </Card>
   );
 }

@@ -21,7 +21,7 @@ npm run dev
 ## Project layout
 ```
 src/
-  components/ui/   Design-system components (shadcn/ui)
+  components/ui/   shadcn/ui components (official copies)
   features/map/    Map, layers and filter bar
   features/spot/   Spot details sheet, fish list, checklist
   lib/             Data loading, geo and fish-advice logic
