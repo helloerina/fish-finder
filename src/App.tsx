@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { TabBar, type Tab } from "@/components/TabBar";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { LearnTab } from "@/features/learn/LearnTab";
 import { SavedTab } from "@/features/saved/SavedTab";
 import { SpotList } from "@/features/explore/SpotList";
 import { FiltersSheet } from "@/features/map/FiltersSheet";
@@ -258,11 +259,7 @@ export default function App() {
         />
       )}
 
-      {tab === "learn" && (
-        <main className="fixed inset-0 z-10 flex items-center justify-center bg-background p-6 pb-20 text-center text-muted-foreground">
-          Guides and checklists for getting started are coming soon.
-        </main>
-      )}
+      {tab === "learn" && <LearnTab onFindSpot={() => setTab("explore")} />}
 
       {details && (
         <SpotDetails
