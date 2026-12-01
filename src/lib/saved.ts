@@ -65,7 +65,19 @@ export function useSaved() {
     [update],
   );
 
+  /** One control, three states: not saved -> saved -> loved -> not saved. */
+  const cycle = useCallback(
+    (props: AccessProps, coordinates: [number, number]) =>
+      update((spots) => {
+        const current = spots.find((s) => s.props.id === props.id);
+        if (!current) return [{ props, coordinates, loved: false }, ...spots];
+        if (!current.loved) return spots.map((s) => (s.props.id === props.id ? { ...s, loved: true } : s));
+        return spots.filter((s) => s.props.id !== props.id);
+      }),
+    [update],
+  );
+
   const remove = useCallback((id: number) => update((spots) => spots.filter((s) => s.props.id !== id)), [update]);
 
-  return { saved, isSaved, isLoved, toggleSaved, toggleLoved, remove };
+  return { saved, isSaved, isLoved, toggleSaved, toggleLoved, cycle, remove };
 }

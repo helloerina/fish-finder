@@ -12,6 +12,7 @@ import { RouteCard } from "@/features/map/RouteCard";
 import { MapView, type MapViewHandle } from "@/features/map/MapView";
 import { SearchPanel } from "@/features/search/SearchPanel";
 import { SpotDetails } from "@/features/spot/SpotDetails";
+import type { SaveState } from "@/features/spot/SpotContent";
 import { SpotSheet } from "@/features/spot/SpotSheet";
 import { loadData, type AppData } from "@/lib/data";
 import { activeFilterCount, buildIndex, closestSpots, filterAccess, lakesWithFish } from "@/lib/explore";
@@ -39,7 +40,8 @@ export default function App() {
   const [listOrigin, setListOrigin] = useState<LngLat | null>(null);
   const [route, setRoute] = useState<{ name: string; destination: LngLat; route: Route } | null>(null);
   const [routing, setRouting] = useState(false);
-  const { saved, isSaved, isLoved, toggleSaved, toggleLoved, remove } = useSaved();
+  const { saved, isSaved, isLoved, toggleLoved, cycle, remove } = useSaved();
+  const stateOf = (id: number): SaveState => (isLoved(id) ? "loved" : isSaved(id) ? "saved" : "none");
   // The spot whose full details screen is open, if any.
   const [details, setDetails] = useState<{ props: AccessProps; coordinates: LngLat } | null>(null);
   // A spot from a shared link, opened once the data has loaded.
@@ -235,7 +237,7 @@ export default function App() {
             />
           )}
 
-          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} onDetails={openDetails} isSaved={isSaved} onToggleSave={toggleSaved} onClose={() => setSelection(null)} />
+          <SpotSheet selection={selection} data={data} onSelect={setSelection} onDirections={getDirections} routing={routing} stateOf={stateOf} onCycle={cycle} onClose={() => setSelection(null)} />
           {route && view === "map" && (
             <RouteCard name={route.name} destination={route.destination} route={route.route} onClose={() => setRoute(null)} />
           )}
@@ -265,11 +267,9 @@ export default function App() {
         <SpotDetails
           spot={details}
           data={data}
-          saved={isSaved(details.props.id)}
-          loved={isLoved(details.props.id)}
+          state={stateOf(details.props.id)}
           routing={routing}
-          onToggleSave={() => toggleSaved(details.props, details.coordinates)}
-          onToggleLove={() => toggleLoved(details.props, details.coordinates)}
+          onCycle={() => cycle(details.props, details.coordinates)}
           onDirections={() => getDirections(details.props.name, details.coordinates)}
           onBack={() => setDetails(null)}
         />
