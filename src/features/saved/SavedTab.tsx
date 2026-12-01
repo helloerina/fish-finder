@@ -31,7 +31,7 @@ export function SavedTab({ saved, onOpen, onRemove, onVisited, onExplore }: Save
         <div className="flex flex-col items-center gap-3 px-4 py-16 text-center">
           <Bookmark className="size-10 text-muted-foreground" aria-hidden />
           <p className="font-medium">No saved spots yet</p>
-          <p className="text-sm text-muted-foreground">Tap Save on any fishing spot and it will show up here, even without a signal.</p>
+          <p className="text-sm text-muted-foreground">Tap Save on any fishing spot and it will show up here.</p>
           <Button size="lg" onClick={onExplore}>Find a spot</Button>
         </div>
       ) : (
