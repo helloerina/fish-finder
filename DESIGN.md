@@ -55,7 +55,9 @@ To add another component, copy it from `apps/v4/registry/new-york-v4/ui/` in git
 ## Patterns
 - **Bottom sheet for details.** Tapping a map pin opens a `Drawer`. One sheet at a time.
 - **Fish lists** show names only (`FishList`), from `public/data/species.json`. The app answers "what fish are recorded near here?", not "can I eat it?". Copy always says *recorded* and notes the source samples fish for testing, so a lake may have other species.
-- **Onboarding** (`src/features/onboarding/`) asks three questions: goal, experience, shore or boat. Answers are saved in `localStorage` (`fish-finder:profile:v1`, see `src/lib/profile.ts`), can be skipped, and reopened from "My answers". They visibly change the app: starting filter, "Why this might suit you" bullets, section order (catch goal puts fish first) and checklist extras for first-timers.
+- **Explore** is the first screen. A search bar on the map opens a full-screen search (`src/features/search/`): recent searches and "Near you" suggestions when empty, then fish, lakes and towns as you type (towns via the Mapbox geocoder). Choosing a fish shows only the lakes and nearby access points that record it, with a chip to clear it. Shore/boat filter chips and a Map/List toggle sit under the search bar; the list is sorted by distance (`src/features/explore/`).
+- Spot sheet: access facts, a Directions button (opens Apple/Google Maps), and fish recorded nearby with placeholder icons. No personalised copy or checklist here.
+- Three tabs: Explore, Saved, Learn (Saved and Learn are built next). The Learn skill level is stored on the device (`fish-finder:experience:v1`, `src/lib/profile.ts`); recent searches are stored too (`fish-finder:recent-searches:v1`).
 - **"Nearby fish" copy** must say the fish come from the closest tested waters, not the exact spot.
 - **Data age note** appears on any access-point detail: the data was last verified in 2015.
 

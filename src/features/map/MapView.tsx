@@ -2,31 +2,40 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useEffect, useRef } from "react";
 
-import type { AppData } from "@/lib/data";
-import type { AccessProps, LakeProps, Selection, SpotFilter } from "@/types";
-import { accessFilter, LAYER, SOURCE } from "./layers";
+import type { AccessCollection, AccessProps, LakeCollection, LakeProps, Selection } from "@/types";
+import { LAYER, NOT_CLUSTER, SOURCE } from "./layers";
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
 
-const ONTARIO_CENTER: [number, number] = [-80.5, 45.0];
+type LngLat = [number, number];
+
+const ONTARIO_CENTER: LngLat = [-80.5, 45.0];
+/** Lakes are hidden when zoomed far out, unless the visitor is looking at one fish's lakes. */
+const LAKE_MIN_ZOOM = 7;
 
 export interface MapViewHandle {
-  flyTo: (center: [number, number], zoom: number) => void;
+  flyTo: (center: LngLat, zoom: number) => void;
+  /** Zoom so every given point is visible. */
+  fitTo: (points: LngLat[]) => void;
+  getCenter: () => LngLat;
 }
 
 interface MapViewProps {
-  data: AppData;
-  filter: SpotFilter;
+  /** Spots to draw. The parent filters; this component only displays. */
+  access: AccessCollection;
+  lakes: LakeCollection;
+  /** Show every lake at all zoom levels (used when viewing the lakes for one fish). */
+  showAllLakes: boolean;
   onSelect: (selection: Selection) => void;
-  /** Receives controls once the map is ready, so other UI (e.g. "Near me") can move it. */
+  /** Receives controls once the map is ready, so other UI can move it. */
   onReady?: (handle: MapViewHandle) => void;
 }
 
-export function MapView({ data, filter, onSelect, onReady }: MapViewProps) {
+export function MapView({ access, lakes, showAllLakes, onSelect, onReady }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
-  const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
+  const latest = useRef({ access, lakes, showAllLakes, onSelect });
+  latest.current = { access, lakes, showAllLakes, onSelect };
 
   // Create the map once.
   useEffect(() => {
@@ -41,16 +50,17 @@ export function MapView({ data, filter, onSelect, onReady }: MapViewProps) {
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-left");
 
     map.on("load", () => {
-      map.addSource(SOURCE.lakes, { type: "geojson", data: data.lakes });
-      map.addSource(SOURCE.access, { type: "geojson", data: data.access, cluster: true, clusterRadius: 40, clusterMaxZoom: 9 });
+      const initial = latest.current;
+      map.addSource(SOURCE.lakes, { type: "geojson", data: initial.lakes });
+      map.addSource(SOURCE.access, { type: "geojson", data: initial.access, cluster: true, clusterRadius: 40, clusterMaxZoom: 9 });
 
-      map.addLayer({ id: LAYER.lakes, type: "circle", source: SOURCE.lakes, minzoom: 7, paint: {
+      map.addLayer({ id: LAYER.lakes, type: "circle", source: SOURCE.lakes, minzoom: initial.showAllLakes ? 0 : LAKE_MIN_ZOOM, paint: {
         "circle-radius": 5, "circle-color": "#7fb3d5", "circle-stroke-color": "#22305a", "circle-stroke-width": 1.5 } });
       map.addLayer({ id: LAYER.clusters, type: "circle", source: SOURCE.access, filter: ["has", "point_count"], paint: {
         "circle-color": "#22305a", "circle-radius": ["step", ["get", "point_count"], 16, 25, 22, 100, 28] } });
       map.addLayer({ id: LAYER.clusterCount, type: "symbol", source: SOURCE.access, filter: ["has", "point_count"],
         layout: { "text-field": "{point_count_abbreviated}", "text-size": 13 }, paint: { "text-color": "#ffffff" } });
-      map.addLayer({ id: LAYER.access, type: "circle", source: SOURCE.access, filter: accessFilter("all"), paint: {
+      map.addLayer({ id: LAYER.access, type: "circle", source: SOURCE.access, filter: NOT_CLUSTER, paint: {
         "circle-radius": 9,
         "circle-color": ["case", ["in", "Shoreline", ["get", "kind"]], "#e0603a", "#22305a"],
         "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
@@ -61,21 +71,21 @@ export function MapView({ data, filter, onSelect, onReady }: MapViewProps) {
         const source = map.getSource(SOURCE.access) as mapboxgl.GeoJSONSource;
         source.getClusterExpansionZoom(feature.properties.cluster_id, (err, zoom) => {
           if (err || zoom == null) return;
-          map.easeTo({ center: (feature.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
+          map.easeTo({ center: (feature.geometry as GeoJSON.Point).coordinates as LngLat, zoom });
         });
       });
 
       map.on("click", LAYER.access, (e) => {
         const feature = e.features?.[0];
         if (!feature) return;
-        const coordinates = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
-        onSelectRef.current({ type: "access", props: feature.properties as AccessProps, coordinates });
+        const coordinates = (feature.geometry as GeoJSON.Point).coordinates as LngLat;
+        latest.current.onSelect({ type: "access", props: feature.properties as AccessProps, coordinates });
         map.easeTo({ center: coordinates, offset: [0, -120] });
       });
 
       map.on("click", LAYER.lakes, (e) => {
         const feature = e.features?.[0];
-        if (feature) onSelectRef.current({ type: "lake", props: feature.properties as LakeProps });
+        if (feature) latest.current.onSelect({ type: "lake", props: feature.properties as LakeProps });
       });
 
       for (const layer of [LAYER.clusters, LAYER.access, LAYER.lakes]) {
@@ -83,20 +93,39 @@ export function MapView({ data, filter, onSelect, onReady }: MapViewProps) {
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
       }
 
-      onReady?.({ flyTo: (center, zoom) => map.flyTo({ center, zoom }) });
+      onReady?.({
+        flyTo: (center, zoom) => map.flyTo({ center, zoom }),
+        fitTo: (points) => {
+          if (points.length === 0) return;
+          const bounds = points.reduce((b, p) => b.extend(p), new mapboxgl.LngLatBounds(points[0], points[0]));
+          map.fitBounds(bounds, { padding: { top: 170, bottom: 120, left: 40, right: 40 }, maxZoom: 11 });
+        },
+        getCenter: () => map.getCenter().toArray() as LngLat,
+      });
     });
 
     return () => map.remove();
-    // The map is created once; data is static for the lifetime of the page.
+    // The map is created once; later changes arrive through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Apply the filter whenever it changes.
+  // Swap in the filtered spots. Using setData (rather than a layer filter) keeps cluster counts honest.
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.getLayer(LAYER.access)) map.setFilter(LAYER.access, accessFilter(filter));
-    else map?.once("load", () => map.setFilter(LAYER.access, accessFilter(filter)));
-  }, [filter]);
+    if (!map?.getSource(SOURCE.access)) return; // the first data is added on load
+    (map.getSource(SOURCE.access) as mapboxgl.GeoJSONSource).setData(access);
+  }, [access]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map?.getSource(SOURCE.lakes)) return;
+    (map.getSource(SOURCE.lakes) as mapboxgl.GeoJSONSource).setData(lakes);
+  }, [lakes]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map?.getLayer(LAYER.lakes)) map.setLayerZoomRange(LAYER.lakes, showAllLakes ? 0 : LAKE_MIN_ZOOM, 24);
+  }, [showAllLakes]);
 
   // Mapbox's stylesheet forces its container to `position: relative`, which would override
   // Tailwind's `fixed`. So the full-screen sizing lives on a wrapper, and the map fills it.

@@ -1,4 +1,7 @@
+import { Navigation } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Drawer,
   DrawerContent,
@@ -7,12 +10,10 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import type { AppData } from "@/lib/data";
+import { directionsUrl } from "@/lib/directions";
 import { findNearbyFish } from "@/lib/fish";
-import type { Profile } from "@/lib/profile";
 import type { AccessProps, Flag, Selection } from "@/types";
-import { Checklist } from "./Checklist";
 import { FishList } from "./FishList";
-import { spotHighlights } from "./highlights";
 
 const KIND_LABEL: Record<AccessProps["kind"], string> = {
   "Shoreline Access": "From shore",
@@ -35,7 +36,6 @@ const FISH_SOURCE_NOTE =
 interface SpotSheetProps {
   selection: Selection | null;
   data: AppData;
-  profile: Profile | null;
   onClose: () => void;
 }
 
@@ -43,26 +43,18 @@ interface SpotSheetProps {
  * Details for the tapped map pin. Non-modal so the map stays usable behind it
  * (no dark overlay; tapping another pin swaps the content).
  */
-export function SpotSheet({ selection, data, profile, onClose }: SpotSheetProps) {
+export function SpotSheet({ selection, data, onClose }: SpotSheetProps) {
   return (
     <Drawer modal={false} open={selection !== null} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent className="max-h-[62vh]">
-        {selection?.type === "access" && <AccessDetails selection={selection} data={data} profile={profile} />}
+        {selection?.type === "access" && <AccessDetails selection={selection} data={data} />}
         {selection?.type === "lake" && <LakeDetails selection={selection} data={data} />}
       </DrawerContent>
     </Drawer>
   );
 }
 
-function AccessDetails({
-  selection,
-  data,
-  profile,
-}: {
-  selection: Extract<Selection, { type: "access" }>;
-  data: AppData;
-  profile: Profile | null;
-}) {
+function AccessDetails({ selection, data }: { selection: Extract<Selection, { type: "access" }>; data: AppData }) {
   const { props, coordinates } = selection;
   const { lakes, fish } = findNearbyFish(coordinates, data.lakes.features, data.species);
   const facts = [
@@ -70,7 +62,6 @@ function AccessDetails({
     yesNo(props.access, "Accessible", "Not wheelchair accessible"),
     yesNo(props.fee, "Fee", "Free"),
   ].filter(Boolean);
-  const highlights = profile ? spotHighlights(props, profile.goal) : [];
 
   const fishSection = (
     <section>
@@ -85,16 +76,6 @@ function AccessDetails({
     </section>
   );
 
-  const checklistSection = (
-    <section>
-      <Heading>{profile?.experience === "new" ? "Before your first trip" : "Trip checklist"}</Heading>
-      <Checklist experience={profile?.experience ?? "some"} />
-    </section>
-  );
-
-  // People who want to catch something see fish first; everyone else sees the checklist first.
-  const catchFirst = profile?.goal === "catch";
-
   return (
     <>
       <DrawerHeader className="group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
@@ -108,16 +89,12 @@ function AccessDetails({
         </div>
       </DrawerHeader>
       <div data-vaul-no-drag className="overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-        {highlights.length > 0 && (
-          <section>
-            <Heading>Why this might suit you</Heading>
-            <ul className="list-inside list-disc text-sm">
-              {highlights.map((h) => <li key={h}>{h}</li>)}
-            </ul>
-          </section>
-        )}
-        {catchFirst ? fishSection : checklistSection}
-        {catchFirst ? checklistSection : fishSection}
+        <Button asChild size="lg" className="mt-1 w-full">
+          <a href={directionsUrl(coordinates)} target="_blank" rel="noreferrer">
+            <Navigation /> Directions
+          </a>
+        </Button>
+        {fishSection}
         <Note>Access point details are from Ontario open data last checked in 2015 — conditions may have changed.</Note>
       </div>
     </>

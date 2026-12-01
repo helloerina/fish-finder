@@ -62,3 +62,8 @@
   html, body, #root { height: 100%; }
   body { @apply bg-background text-foreground font-sans antialiased; }
 }
+
+/* Keep Mapbox's zoom buttons clear of the bottom tab bar. */
+.mapboxgl-ctrl-bottom-left {
+  margin-bottom: calc(env(safe-area-inset-bottom) + 4rem);
+}
