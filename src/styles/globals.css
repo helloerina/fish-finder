@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Design tokens. This is the single source of truth for the look of the app.
+ * Values are placeholders until the visual direction is chosen — see DESIGN.md.
+ * Change a value here and every component picks it up.
+ */
+:root {
+  --radius: 0.875rem;
+
+  /* Surfaces and text */
+  --background: #f3ead8;
+  --foreground: #1d2433;
+  --card: #ffffff;
+  --card-foreground: #1d2433;
+  --muted: #e8dcc2;
+  --muted-foreground: #5b5246;
+  --border: #cdbf9f;
+  --ring: #22305a;
+
+  /* Brand */
+  --primary: #22305a;
+  --primary-foreground: #ffffff;
+  --accent: #e0603a;
+  --accent-foreground: #ffffff;
+  --destructive: #a8321a;
+
+  /* Meaning: how much of a fish is safe to eat. Never rely on colour alone — pair with a label. */
+  --status-good: #3d6b3a;
+  --status-limited: #7a6a1c;
+  --status-rare: #9a4a1c;
+  --status-avoid: #a8321a;
+
+  /* Map markers */
+  --marker-shore: #e0603a;
+  --marker-boat: #22305a;
+  --marker-lake: #7fb3d5;
+}
+
+@theme inline {
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-status-good: var(--status-good);
+  --color-status-limited: var(--status-limited);
+  --color-status-rare: var(--status-rare);
+  --color-status-avoid: var(--status-avoid);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body, #root { height: 100%; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+}

@@ -5,23 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="A beginner-friendly map of places to fish in Ontario, built on open data." />
     <title>Fish Finder · Ontario</title>
-    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="map"></div>
-    <header class="topbar">
-      <h1>Fish Finder</h1>
-      <div class="chips" role="group" aria-label="Filter spots">
-        <button class="chip on" data-filter="all">All spots</button>
-        <button class="chip" data-filter="Shoreline">From shore</button>
-        <button class="chip" data-filter="Boat Launch">Boat launch</button>
-      </div>
-    </header>
-    <button id="locate" aria-label="Find spots near me">📍 Near me</button>
-    <aside id="sheet" class="sheet" aria-live="polite" hidden>
-      <button id="close" aria-label="Close">×</button>
-      <div id="sheet-body"></div>
-    </aside>
-    <script type="module" src="/src/main.js"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

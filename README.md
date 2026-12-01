@@ -1,14 +1,32 @@
 # Fish Finder
 
-A beginner-friendly map of places to fish in Ontario, built on open data (Fishing Access Points + Guide to Eating Ontario Fish, 2026 edition).
+A beginner-friendly map of places to fish in Ontario, built on open data.
+
+**Data:** Fishing Access Points and the Guide to Eating Ontario Fish (2026 edition), both from the Ontario Data Catalogue under the Open Government Licence – Ontario. Maps by Mapbox.
 
 ## Run it locally
-1. `npm install`
-2. Copy `.env.example` to `.env.local` and add your Mapbox public token
-3. `npm run dev`
+```bash
+npm install
+cp .env.example .env.local   # then paste your Mapbox public token
+npm run dev
+```
 
-## Data
-- `public/data/access.geojson` — Fishing Access Points (Ontario open data, last validated 2015)
-- `public/data/spots.geojson` + `species.json` — Fish Guide locations and advisories (general population)
+## Scripts
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run typecheck` | Check types |
+| `npm run build` | Typecheck and build for production |
 
-Contains information licensed under the Open Government Licence – Ontario.
+## Project layout
+```
+src/
+  components/ui/   Design-system components (shadcn/ui)
+  features/map/    Map, layers and filter bar
+  features/spot/   Spot details sheet, fish list, checklist
+  lib/             Data loading, geo and fish-advice logic
+  styles/          Design tokens (globals.css)
+public/data/       Prepared GeoJSON/JSON data
+```
+
+See [DESIGN.md](./DESIGN.md) for the design system.
