@@ -94,9 +94,18 @@ export function Onboarding({ initial, onDone, onSkip }: OnboardingProps) {
   );
 }
 
-const label = <T extends string>(options: Option<T>[], value?: T) => options.find((o) => o.value === value)?.label;
-
 function Recap({ answers }: { answers: Answers }) {
+  const GOAL_PHRASE: Record<Profile["goal"], string> = {
+    relax: "relax outdoors",
+    together: "spend time with family or friends",
+    catch: "catch something",
+    learn: "learn to fish",
+  };
+  const EXPERIENCE_PHRASE: Record<Profile["experience"], string> = {
+    new: "never fished before",
+    some: "fished a few times",
+    comfortable: "fished plenty",
+  };
   const modeText =
     answers.mode === "shore" ? "from shore" : answers.mode === "boat" ? "from a boat" : "from shore or a boat";
   return (
@@ -104,8 +113,7 @@ function Recap({ answers }: { answers: Answers }) {
       <h1 className="text-2xl font-semibold">Here's your plan</h1>
       <Card className="gap-2 p-5 text-base">
         <p>
-          You're looking to <strong>{label(GOALS, answers.goal)?.toLowerCase()}</strong>, and you've fished{" "}
-          <strong>{label(EXPERIENCE, answers.experience)?.toLowerCase()}</strong> so far.
+          You're here to <strong>{answers.goal && GOAL_PHRASE[answers.goal]}</strong>, and you've <strong>{answers.experience && EXPERIENCE_PHRASE[answers.experience]}</strong>.
         </p>
         <p>We'll start with spots to fish {modeText}, and tailor the details to match.</p>
       </Card>
