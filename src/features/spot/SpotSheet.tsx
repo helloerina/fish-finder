@@ -59,7 +59,7 @@ function AccessDetails({ selection, data }: { selection: Extract<Selection, { ty
 
   return (
     <>
-      <DrawerHeader className="text-left">
+      <DrawerHeader className="group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
         <DrawerTitle className="text-xl">{props.name || "Unnamed fishing spot"}</DrawerTitle>
         <DrawerDescription className="sr-only">Details about this fishing spot</DrawerDescription>
         <div className="flex flex-wrap gap-1.5">
@@ -91,7 +91,7 @@ function LakeDetails({ selection, data }: { selection: Extract<Selection, { type
   const fish = (data.species[props.id] ?? []).map(([name, maxMeals]) => ({ name, maxMeals }));
   return (
     <>
-      <DrawerHeader className="text-left">
+      <DrawerHeader className="group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
         <DrawerTitle className="text-xl">{props.name}</DrawerTitle>
         <DrawerDescription>{props.desc}</DrawerDescription>
       </DrawerHeader>
