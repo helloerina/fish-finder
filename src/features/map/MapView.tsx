@@ -37,15 +37,17 @@ interface MapViewProps {
   onSelect: (selection: Selection) => void;
   /** Called when the visitor taps empty map, so the open sheet can close. */
   onBackgroundClick: () => void;
+  /** Called each time the map stops moving, with where it is looking. */
+  onMoveEnd?: (view: { center: LngLat; zoom: number }) => void;
   /** Receives controls once the map is ready, so other UI can move it. */
   onReady?: (handle: MapViewHandle) => void;
 }
 
-export function MapView({ access, lakes, showAllLakes, route, onSelect, onBackgroundClick, onReady }: MapViewProps) {
+export function MapView({ access, lakes, showAllLakes, route, onSelect, onBackgroundClick, onMoveEnd, onReady }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
-  const latest = useRef({ access, lakes, showAllLakes, route, onSelect, onBackgroundClick });
-  latest.current = { access, lakes, showAllLakes, route, onSelect, onBackgroundClick };
+  const latest = useRef({ access, lakes, showAllLakes, route, onSelect, onBackgroundClick, onMoveEnd });
+  latest.current = { access, lakes, showAllLakes, route, onSelect, onBackgroundClick, onMoveEnd };
 
   // Create the map once.
   useEffect(() => {
@@ -111,6 +113,10 @@ export function MapView({ access, lakes, showAllLakes, route, onSelect, onBackgr
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
       }
+
+      const reportView = () => latest.current.onMoveEnd?.({ center: map.getCenter().toArray() as LngLat, zoom: map.getZoom() });
+      map.on("moveend", reportView);
+      reportView();
 
       onReady?.({
         // Offset so the pin sits in the map area left visible above the bottom sheet.

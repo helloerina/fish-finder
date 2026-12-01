@@ -14,7 +14,6 @@ import { MapView, type MapViewHandle } from "@/features/map/MapView";
 import { SearchPanel } from "@/features/search/SearchPanel";
 import { SpotDetails } from "@/features/spot/SpotDetails";
 import { SpotSheet } from "@/features/spot/SpotSheet";
-import { ONTARIO_CENTER } from "@/lib/geo";
 import { loadData, type AppData } from "@/lib/data";
 import { activeFilterCount, buildIndex, closestSpots, filterAccess, lakesWithFish } from "@/lib/explore";
 import type { Place } from "@/lib/geocode";
@@ -26,6 +25,9 @@ import { NO_FILTER, type AccessProps, type LakeCollection, type LakeFeature, typ
 
 type LngLat = [number, number];
 type View = "map" | "list";
+
+/** Zoomed out further than this, "spots near you" means nothing, so we ask the visitor to zoom in. */
+const SUGGEST_MIN_ZOOM = 8;
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -78,10 +80,20 @@ export default function App() {
     [access, listOriginOrUser],
   );
 
-  // Suggested spots on the landing: the closest ones that have fish recorded nearby.
+  // Suggested spots follow the map. They are measured from the middle of the screen and only update when the
+  // map stops moving, and not while a spot is open (tapping a card moves the map, which would reshuffle them).
+  const [mapView, setMapView] = useState<{ center: LngLat; zoom: number } | null>(null);
+  const [suggestView, setSuggestView] = useState<{ center: LngLat; zoom: number } | null>(null);
+  useEffect(() => {
+    if (!selection && mapView) setSuggestView(mapView);
+  }, [mapView, selection]);
+  const zoomedOut = suggestView !== null && suggestView.zoom < SUGGEST_MIN_ZOOM;
   const suggestions = useMemo(
-    () => (data && access ? pickSuggestions(closestSpots(access.features, userLocation ?? ONTARIO_CENTER, 60), data) : []),
-    [data, access, userLocation],
+    () =>
+      data && access && suggestView && !zoomedOut
+        ? pickSuggestions(closestSpots(access.features, suggestView.center, 60), data)
+        : [],
+    [data, access, suggestView, zoomedOut],
   );
 
   // If the visitor already allowed location before, use it quietly. We never ask on load.
@@ -195,7 +207,7 @@ export default function App() {
     <>
       {/* Kept mounted behind the other tabs so the map keeps its position. */}
       <div className={isExplore ? undefined : "invisible"}>
-        <MapView access={access} lakes={lakes} showAllLakes={fish !== null} route={route?.route.coordinates ?? null} onSelect={setSelection} onBackgroundClick={() => setSelection(null)} onReady={(handle) => {
+        <MapView onMoveEnd={setMapView} access={access} lakes={lakes} showAllLakes={fish !== null} route={route?.route.coordinates ?? null} onSelect={setSelection} onBackgroundClick={() => setSelection(null)} onReady={(handle) => {
           map.current = handle;
           // Land on the shared spot once the visitor goes Back from its details.
           if (sharedSpotAt.current) handle.flyTo(sharedSpotAt.current, 12);
@@ -258,7 +270,8 @@ export default function App() {
           {view === "map" && !selection && !route && fish === null && !details && !searching && !filtersOpen && (
             <NearbySuggestions
               suggestions={suggestions}
-              showDistance={userLocation !== null}
+              from={userLocation}
+              zoomedOut={zoomedOut}
               onOpen={(props, coordinates) => {
                 setSelection({ type: "access", props, coordinates });
                 map.current?.flyTo(coordinates, 12);
