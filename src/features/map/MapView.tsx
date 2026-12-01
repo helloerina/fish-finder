@@ -98,5 +98,11 @@ export function MapView({ data, filter, onSelect, onReady }: MapViewProps) {
     else map?.once("load", () => map.setFilter(LAYER.access, accessFilter(filter)));
   }, [filter]);
 
-  return <div ref={container} className="fixed inset-0" />;
+  // Mapbox's stylesheet forces its container to `position: relative`, which would override
+  // Tailwind's `fixed`. So the full-screen sizing lives on a wrapper, and the map fills it.
+  return (
+    <div className="fixed inset-0">
+      <div ref={container} className="size-full" />
+    </div>
+  );
 }
